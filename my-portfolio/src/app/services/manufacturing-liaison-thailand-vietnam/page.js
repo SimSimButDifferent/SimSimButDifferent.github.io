@@ -197,6 +197,9 @@ export default function ManufacturingLiaison() {
       <section className={`${frame} max-w-4xl`}>
         <div className="panel md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-center md:gap-8">
           <div>
+            <p className="eyebrow mb-4">
+              <span className="text-accent-visual">04 · On site</span>
+            </p>
             <h2 className="mb-4 text-title font-light">
               Factory visits and sample inspection
             </h2>
@@ -215,7 +218,7 @@ export default function ManufacturingLiaison() {
             width={960}
             height={1200}
             sizes="(min-width: 768px) 272px, 100vw"
-            className="mt-6 h-auto w-full max-w-xs rounded-lg border border-line md:mt-0"
+            className="mx-auto mt-6 h-auto w-full max-w-xs rounded-lg border border-line md:mt-0"
           />
         </div>
       </section>
