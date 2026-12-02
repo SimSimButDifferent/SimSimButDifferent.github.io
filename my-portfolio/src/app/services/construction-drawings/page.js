@@ -4,24 +4,15 @@ import ScrollScene from "@/components/ScrollScene";
 import ScrollPane from "@/components/ScrollPane";
 import SnapScroll from "@/components/SnapScroll";
 import ProcessPath from "@/components/ProcessPath";
+import { serviceRoute } from "@/data/serviceRoute";
 import { beats, label, stills } from "./sceneConfig";
 
 const description =
   "Dimensioned PDF drawing packs for manufacture: tolerances, weld and finish callouts, DXF profiles and a bill of materials. For UK product businesses.";
 
-// Route from design to production for the "Who it is for" figure. Clients sit
-// at the stage they usually arrive at, matching the paragraph above it.
-const route = [
-  { name: "Design", href: "/services/solidworks-design" },
-  { name: "Prototype" },
-  { name: "DFM review", href: "/services/dfm-consultancy" },
-  {
-    name: "Drawings",
-    current: true,
-    clients: ["Startups", "Manufacturers", "Workshops"],
-  },
-  { name: "Production" },
-];
+// Shared route for the "Who it is for" figure (src/data/serviceRoute.js),
+// with the clients who usually arrive at this stage.
+const route = serviceRoute("drawings", ["Startups", "Manufacturers", "Workshops"]);
 
 const faqs = [
   {

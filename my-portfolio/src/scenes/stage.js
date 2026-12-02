@@ -40,6 +40,7 @@ const loaders = {
   "cad-file-conversion": () => import("./cad-file-conversion"),
   "construction-drawings": () => import("./construction-drawings"),
   "reverse-engineering": () => import("./reverse-engineering"),
+  "manufacturing-liaison": () => import("./manufacturing-liaison"),
   "about-reel": () => import("./about-reel"),
   contact: () => import("./contact"),
   "parametric-plate": () => import("./parametric-plate"),

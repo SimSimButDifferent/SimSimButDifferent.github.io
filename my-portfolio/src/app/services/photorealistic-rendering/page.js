@@ -2,6 +2,7 @@ import Link from "next/link";
 import JsonLd, { serviceSchema, faqPageSchema } from "@/components/JsonLd";
 import SnapScroll from "@/components/SnapScroll";
 import ProcessPath from "@/components/ProcessPath";
+import { serviceRoute } from "@/data/serviceRoute";
 
 // No scroll scene yet. The canvas and still frames wait on two assets from
 // Sim: product.glb (the product model) and render.jpg (a real SolidWorks
@@ -11,17 +12,9 @@ import ProcessPath from "@/components/ProcessPath";
 const description =
   "Photorealistic product renders from your CAD models: high-resolution images for listings, packaging and pitches, with material and colour variants included.";
 
-// Route from model to market for the "Who it is for" figure. Clients sit at
-// the stage this service covers, matching the paragraph above it.
-const route = [
-  { name: "Design", href: "/services/solidworks-design" },
-  {
-    name: "Rendering",
-    current: true,
-    clients: ["Startups", "Established businesses", "Manufacturers"],
-  },
-  { name: "Marketing" },
-];
+// Shared route for the "Who it is for" figure (src/data/serviceRoute.js),
+// with the clients who usually arrive at this stage.
+const route = serviceRoute("rendering", ["Startups", "Established businesses", "Manufacturers"]);
 
 const faqs = [
   {
