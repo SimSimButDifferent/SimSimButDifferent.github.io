@@ -20,7 +20,7 @@ const route = [
     current: true,
     clients: ["Startups", "Manufacturers", "Workshops"],
   },
-  { name: "Production" },
+  { name: "Production", href: "/services/manufacturing-liaison-thailand-vietnam" },
 ];
 
 const faqs = [

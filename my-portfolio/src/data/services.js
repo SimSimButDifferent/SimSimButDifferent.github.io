@@ -10,4 +10,8 @@ export const services = [
   },
   { slug: "/services/reverse-engineering", title: "Reverse Engineering" },
   { slug: "/services/cad-file-conversion", title: "CAD File Conversion" },
+  {
+    slug: "/services/manufacturing-liaison-thailand-vietnam",
+    title: "Manufacturing Liaison",
+  },
 ];

@@ -143,7 +143,11 @@ export default function About() {
             </h2>
             <p className="max-w-[70ch]">
               For UK clients whose parts are made in South-East Asia, Simeon
-              also handles supplier liaison in Thailand and Vietnam: sending
+              also handles{" "}
+              <Link href="/services/manufacturing-liaison-thailand-vietnam" className="link-inverse">
+                supplier liaison in Thailand and Vietnam
+              </Link>
+              : sending
               drawings and technical questions to the factory, coordinating
               prototypes and samples, and reporting back on what arrives.
             </p>
