@@ -4,24 +4,15 @@ import ScrollScene from "@/components/ScrollScene";
 import ScrollPane from "@/components/ScrollPane";
 import SnapScroll from "@/components/SnapScroll";
 import ProcessPath from "@/components/ProcessPath";
+import { serviceRoute } from "@/data/serviceRoute";
 import { beats, label, stills } from "./sceneConfig";
 
 const description =
   "SolidWorks CAD services for UK businesses: parametric part and assembly modelling delivered as native SLDPRT/SLDASM with STEP exports and PDF drawings.";
 
-// Route from design to production for the "Who it is for" figure. Clients sit
-// at the stage they usually arrive at, matching the paragraph above it.
-const route = [
-  {
-    name: "Design",
-    current: true,
-    clients: ["Inventors", "Startups", "Manufacturers"],
-  },
-  { name: "Prototype" },
-  { name: "DFM review", href: "/services/dfm-consultancy" },
-  { name: "Drawings", href: "/services/construction-drawings" },
-  { name: "Production", href: "/services/manufacturing-liaison-thailand-vietnam" },
-];
+// Shared route for the "Who it is for" figure (src/data/serviceRoute.js),
+// with the clients who usually arrive at this stage.
+const route = serviceRoute("design", ["Inventors", "Startups", "Manufacturers"]);
 
 const faqs = [
   {

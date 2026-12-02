@@ -5,6 +5,7 @@ import ScrollScene from "@/components/ScrollScene";
 import ScrollPane from "@/components/ScrollPane";
 import SnapScroll from "@/components/SnapScroll";
 import ProcessPath from "@/components/ProcessPath";
+import { serviceRoute } from "@/data/serviceRoute";
 import { beats, label, stills } from "./sceneConfig";
 
 const url = "/services/manufacturing-liaison-thailand-vietnam";
@@ -14,19 +15,9 @@ const title = "Thailand & Vietnam Manufacturing Liaison | Dream InReality";
 const description =
   "Factory liaison in Thailand and Vietnam for UK product businesses: drawing queries answered, revisions issued and samples checked by the engineer who drew them.";
 
-// Route from design to production for the "Who it is for" figure. Clients sit
-// at the stage they usually arrive at, matching the paragraph above it.
-const route = [
-  { name: "Design", href: "/services/solidworks-design" },
-  { name: "DFM review", href: "/services/dfm-consultancy" },
-  { name: "Drawings", href: "/services/construction-drawings" },
-  {
-    name: "Factory liaison",
-    current: true,
-    clients: ["Startups", "Manufacturers"],
-  },
-  { name: "Production" },
-];
+// Shared route for the "Who it is for" figure (src/data/serviceRoute.js),
+// with the clients who usually arrive at this stage.
+const route = serviceRoute("liaison", ["Startups", "Manufacturers"]);
 
 const faqs = [
   {

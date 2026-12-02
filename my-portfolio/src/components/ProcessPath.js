@@ -18,11 +18,14 @@ import { motion, useReducedMotion } from "framer-motion";
 //   caption  one-line description of the figure
 const EASE = [0.16, 1, 0.3, 1];
 const VIEWPORT = { once: true, margin: "-80px" };
-// Literal class names so Tailwind keeps them. Five stages is the default.
+// Literal class names so Tailwind keeps them. Five stages is the default;
+// the service pages use seven (src/data/serviceRoute.js).
 const COLUMNS = {
   3: "md:grid-cols-3",
   4: "md:grid-cols-4",
   5: "md:grid-cols-5",
+  6: "md:grid-cols-6",
+  7: "md:grid-cols-7",
 };
 
 // Each stage (<li>) watches the viewport and passes "hidden"/"shown" down to

@@ -4,25 +4,15 @@ import ScrollScene from "@/components/ScrollScene";
 import ScrollPane from "@/components/ScrollPane";
 import SnapScroll from "@/components/SnapScroll";
 import ProcessPath from "@/components/ProcessPath";
+import { serviceRoute } from "@/data/serviceRoute";
 import { beats, label, stills } from "./sceneConfig";
 
 const description =
   "Reverse engineering for UK businesses: measured or scanned parts rebuilt as parametric SolidWorks models, with STEP exports and dimensioned PDF drawings.";
 
-// Route from physical part to production for the "Who it is for" figure.
-// Clients sit at the stage this service covers, matching the paragraph above
-// it; the next two stages are the services a rebuilt part usually goes on to.
-const route = [
-  { name: "Physical part" },
-  {
-    name: "Reverse engineering",
-    current: true,
-    clients: ["Manufacturers", "Workshops", "Product businesses"],
-  },
-  { name: "DFM review", href: "/services/dfm-consultancy" },
-  { name: "Drawings", href: "/services/construction-drawings" },
-  { name: "Production", href: "/services/manufacturing-liaison-thailand-vietnam" },
-];
+// Shared route for the "Who it is for" figure (src/data/serviceRoute.js),
+// with the clients who usually arrive at this stage.
+const route = serviceRoute("reverse-engineering", ["Manufacturers", "Workshops", "Product businesses"]);
 
 const faqs = [
   {

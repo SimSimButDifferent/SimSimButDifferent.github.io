@@ -4,24 +4,15 @@ import ScrollScene from "@/components/ScrollScene";
 import ScrollPane from "@/components/ScrollPane";
 import SnapScroll from "@/components/SnapScroll";
 import ProcessPath from "@/components/ProcessPath";
+import { serviceRoute } from "@/data/serviceRoute";
 import { beats, label, stills } from "./sceneConfig";
 
 const description =
   "CAD file conversion between STEP, IGES, DXF and native SolidWorks formats, checked before delivery so parts open cleanly in your supplier's software.";
 
-// Route from design to production for the "Who it is for" figure. Clients sit
-// at the stage they usually arrive at, matching the paragraph above it.
-const route = [
-  { name: "Design", href: "/services/solidworks-design" },
-  { name: "DFM review", href: "/services/dfm-consultancy" },
-  { name: "Drawings", href: "/services/construction-drawings" },
-  {
-    name: "File conversion",
-    current: true,
-    clients: ["Businesses", "Teams"],
-  },
-  { name: "Production", href: "/services/manufacturing-liaison-thailand-vietnam" },
-];
+// Shared route for the "Who it is for" figure (src/data/serviceRoute.js),
+// with the clients who usually arrive at this stage.
+const route = serviceRoute("conversion", ["Businesses", "Teams"]);
 
 const faqs = [
   {
