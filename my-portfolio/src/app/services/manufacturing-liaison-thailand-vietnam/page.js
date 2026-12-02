@@ -204,7 +204,7 @@ export default function ManufacturingLiaison() {
       </ScrollScene>
 
       <section className={`${frame} max-w-4xl`}>
-        <div className="panel md:grid md:grid-cols-2 md:items-center md:gap-8">
+        <div className="panel md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-center md:gap-8">
           <div>
             <h2 className="mb-4 text-title font-light">
               Factory visits and sample inspection
@@ -219,12 +219,12 @@ export default function ManufacturingLiaison() {
             </p>
           </div>
           <Image
-            src="/images/about/thailand-factory-visit.jpg"
-            alt="Simeon Campbell and a manufacturing contact outside a vacuum forming factory in Thailand"
-            width={1260}
-            height={840}
-            sizes="(min-width: 768px) 400px, 100vw"
-            className="mt-6 h-auto w-full rounded-lg border border-line md:mt-0"
+            src="/images/services/factory-inspection.jpg"
+            alt="Simeon Campbell measuring a cast weight plate with vernier callipers on the factory floor, inspection sheets beside it"
+            width={960}
+            height={1200}
+            sizes="(min-width: 768px) 272px, 100vw"
+            className="mt-6 h-auto w-full max-w-xs rounded-lg border border-line md:mt-0"
           />
         </div>
       </section>
