@@ -3,7 +3,9 @@
 // plays to that time on a timer. Pure functions, tested with `node --test`.
 
 // A forward move of this many scene-seconds or more is paced to FORWARD
-// seconds; shorter ones run in real time. Scrolling back is a quick rewind.
+// seconds; shorter ones run in real time. A beat may set its own `pace`:
+// the seconds it takes to play the whole beat forward, for beats too long to
+// read at FORWARD. Scrolling back is always a quick rewind.
 const LONG_MOVE = 3;
 const FORWARD = 5;
 const REWIND = 0.8;
@@ -25,8 +27,17 @@ function pace(distance) {
 
 const EPSILON = 1e-6;
 
-// The moves that take the scene to a pane's beat ({ start, end } in scene
-// time), as a list of { to, duration } played in order.
+// Seconds to play `distance` scene-seconds of `beat` forward.
+function forward(beat, distance) {
+  const { start, end, pace: own } = beat;
+  if (Number.isFinite(own) && own > 0 && end > start) {
+    return (own * distance) / (end - start);
+  }
+  return pace(distance);
+}
+
+// The moves that take the scene to a pane's beat ({ start, end, pace? } in
+// scene time), as a list of { to, duration } played in order.
 //   cameFrom "none"    first arrival: jump to the start, play to the end
 //   cameFrom "earlier" scrolled down: if the scene is outside the beat,
 //                      rewind quickly to its start; then play to its end
@@ -47,7 +58,7 @@ export function planBeat(clock, beat, cameFrom) {
     moves.push({ to: start, duration: cameFrom === "none" ? 0 : REWIND });
     at = start;
   }
-  if (end - at > EPSILON) moves.push({ to: end, duration: pace(end - at) });
+  if (end - at > EPSILON) moves.push({ to: end, duration: forward(beat, end - at) });
   return moves;
 }
 
