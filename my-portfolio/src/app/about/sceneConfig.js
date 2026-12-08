@@ -47,10 +47,10 @@ export const slides = [
     name: "Reverse engineering",
     href: "/services/reverse-engineering",
     caption:
-      "A flanged housing rebuilt from a scan, shown exploded into body, bush and cap.",
+      "A centrifugal pump rebuilt from a scan, shown exploded along its shaft into seven parts.",
     still: {
       src: "/images/scenes/about-reel-05.webp",
-      alt: "Flanged housing in exploded view: the cap and bush lifted above the body",
+      alt: "Centrifugal pump in exploded view along its shaft: casing, impeller, nut, mechanical seal, back cover, bolts and shaft",
     },
   },
 ];
