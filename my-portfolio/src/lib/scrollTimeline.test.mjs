@@ -89,3 +89,23 @@ test("nextSnap pages through a frame taller than the viewport", async () => {
   assert.equal(nextSnap(tall, 869, 1, 800), 869 + 640);
   assert.equal(nextSnap(tall, 2600, -1, 800), 2600 - 640);
 });
+
+const paced = { start: 0, end: 10.45, pace: 8 };
+
+test("planBeat plays a paced beat over its pace", () => {
+  assert.deepEqual(planBeat(0, paced, "none"), [
+    { to: 0, duration: 0 },
+    { to: 10.45, duration: 8 },
+  ]);
+});
+
+test("planBeat scales a paced beat's remainder", () => {
+  const [move] = planBeat(5.225, paced, "earlier");
+  assert.equal(move.to, 10.45);
+  assert.ok(Math.abs(move.duration - 4) < 1e-9);
+});
+
+test("planBeat rewinds a paced beat at the normal rewind speed", () => {
+  assert.deepEqual(planBeat(19.5, paced, "later"), [{ to: 10.45, duration: 0.8 }]);
+  assert.deepEqual(planBeat(19.5, paced, "earlier")[0], { to: 0, duration: 0.8 });
+});

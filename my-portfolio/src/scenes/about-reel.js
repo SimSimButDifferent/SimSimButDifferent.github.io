@@ -24,7 +24,9 @@ import { create as reverseEngineering } from "./reverse-engineering";
 
 const RAD = Math.PI / 180;
 const TURN = Math.PI * 2;
-const END = 12.5; // every service scene ends its story here
+// Where a service scene ends its story, unless it says otherwise with `end`
+// (the DFM smoke alarm runs to 19.5).
+const END = 12.5;
 const SUBJECTS = [
   solidworksDesign,
   dfmConsultancy,
@@ -55,7 +57,7 @@ export function create({ THREE, tokens, fontFamily }) {
     const k = (DISTANCE / reach) * SIZE;
     const startSpin = cam.showcaseSpin ?? 0;
 
-    sub.update(END);
+    sub.update(sub.end ?? END);
     sub.view({ spin: startSpin, showcase: 1 });
 
     // outer: sits on the reel target and carries the cut's scale.
