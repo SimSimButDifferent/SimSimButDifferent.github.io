@@ -9,7 +9,7 @@
 //   0.0   assembled alarm, slate finish
 //   2.0   exploded into eight parts; labels 3.0 to 5.8
 //   5.6   other parts fade; the top shell turns over and lands open side up
-//   7.5   quarter section opens; five callouts arrive 8.7 to 10.5
+//   7.5   quarter section opens; five callouts arrive 8.7 to 10.22
 //  10.5   wall 4.0 -> 2.5 mm, draft 0 -> 3 deg, corner sharp -> R3.0,
 //         ribs 3.0 -> 1.5 mm, bosses solid -> cored and gusseted
 //  16.6   finish turns ice-blue; report slides in and ticks its five rows
@@ -187,7 +187,7 @@ export function create({ THREE, tokens, fontFamily }) {
     otherMaterials.push(material);
     return material;
   };
-  const mBody = slate(0x5f6f8a);
+  const mBody = slate(tokens.found);
   const mDark = slate(0x3b4a63);
   const mBoard = slate(0x1f3d52, 0.55);
   const mLight = slate(0x8a9ab3, 0.5, 0.2);
@@ -590,7 +590,7 @@ export function create({ THREE, tokens, fontFamily }) {
     const c = document.createElement("canvas");
     c.width = c.height = 64;
     const ctx = c.getContext("2d");
-    ctx.strokeStyle = "#22d3ee";
+    ctx.strokeStyle = new THREE.Color(tokens.cyan).getStyle();
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.arc(32, 32, 26, 0, TAU);
@@ -638,7 +638,7 @@ export function create({ THREE, tokens, fontFamily }) {
     { text: "9 V battery", key: "battery", y: 19, edge: -22, side: -1, z: -28 },
     { text: "PCB", key: "pcb", y: 10, edge: 44.5, side: 1 },
     { text: "Base", key: "base", y: 9, edge: 52, side: 1 },
-    { text: "3 × screws", key: "screws", y: 12, edge: -2.5, side: -1, z: 34 },
+    { text: "3 screws", key: "screws", y: 12, edge: -2.5, side: -1, z: 34 },
     { text: "Mounting plate", key: "plate", y: 1.5, edge: 43, side: 1 },
   ].map((spec) => ({
     ...spec,
@@ -664,7 +664,7 @@ export function create({ THREE, tokens, fontFamily }) {
     ["Draft", "0° → 3°"],
     ["Corner", "sharp → R3.0"],
     ["Ribs", "3.0 → 1.5 mm"],
-    ["Bosses", "cored, gusseted"],
+    ["Bosses", "solid → cored"],
   ];
   function reportTexture(ticked) {
     const key = `report-${ticked}`;
@@ -758,7 +758,8 @@ export function create({ THREE, tokens, fontFamily }) {
     const on = Object.fromEntries(Object.entries(FIX).map(([k, [a, b]]) => [k, bump(t, a, b)]));
     const dim = (self) =>
       1 - 0.6 * Math.max(...Object.entries(on).filter(([k]) => k !== self).map(([, v]) => v));
-    const arrive = (i) => ramp(t, 8.7 + i * 0.32, 9.2 + i * 0.32);
+    // All five are in by 10.22, before the first fix starts to dim the others.
+    const arrive = (i) => ramp(t, 8.7 + i * 0.28, 9.1 + i * 0.28);
 
     const wallA = arrive(0) * dim("wall");
     const yw = 18;
