@@ -27,10 +27,10 @@ export const slides = [
     name: "Construction drawings",
     href: "/services/construction-drawings",
     caption:
-      "A flanged housing assembly at the corner of its finished A3 drawing sheet.",
+      "A centrifugal pump at the corner of its A3 drawing sheet, with a hatched section through the casing.",
     still: {
       src: "/images/scenes/about-reel-03.webp",
-      alt: "Flanged housing assembly with its cap and four bolts, at the top right of its completed A3 drawing sheet",
+      alt: "Centrifugal pump at the top right of its completed A3 drawing sheet: end view, hatched section A-A, bill of materials and title block",
     },
   },
   {

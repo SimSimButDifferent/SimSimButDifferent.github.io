@@ -1,29 +1,40 @@
-// Construction drawings scroll scene: the housing model shrinks to an
-// isometric view on an A3 sheet, front and plan views are projected
-// (first-angle: plan below front), the part is dimensioned and toleranced,
-// the cap and bolts arrive for the balloons, and the bill of materials and
-// title block fill in. Mirrors the construction drawings service video: same
-// part, same views, same dimensions, same title block values. Every value is
+// Construction drawings scroll scene: the centrifugal pump (the same part as
+// the reverse engineering page, src/scenes/parts/pump.js) shrinks to an
+// isometric view on an A3 sheet. An end view is drawn from the suction side,
+// the cutting plane A-A is marked through the shaft axis, and section A-A is
+// projected beside it (first-angle) with its cut faces hatched. The drawing
+// is then dimensioned and toleranced, the seven parts are ballooned on the
+// section, and the bill of materials and title block fill in. Every value is
 // a function of t, so the scene can be scrubbed in either direction.
 //
-// Units are millimetres and the sheet is drawn at 1:1, as its title block
-// says. World units are millimetres too; the camera distance is chosen so the
-// floor's fade (about 100 units from the origin) stays inside the canvas.
+// Units are millimetres. The sheet is A3 and the views are drawn at 1:2, as
+// the title block says, so a pump dimension of 132 is 66 on the sheet. Text
+// heights are about three times real drawing height, so the sheet reads at
+// the canvas size on the page.
 //
-// Timeline (seconds, matching the video's beats at 0 / 3.0 / 6.8 / 10.6):
-//   0.0  the housing body, large, slow drift
+// Pump axes (see parts/pump.js): shaft along x (suction towards +x),
+// discharge up (+y), discharge offset towards +z. Two views:
+//   End view, seen from the suction end: sheet x = EV.x - z/2, y = EV.y + y/2
+//   Section A-A, seen from +z, cut on z = 0: sheet x = SV.x + x/2, y = SV.y + y/2
+// (y measured from the shaft axis.) Section A-A sits to the right of the end
+// view: in first-angle, a view from the left is placed on the right.
+//
+// Timeline (seconds):
+//   0.0  the pump, large, slow drift
 //   3.0  it shrinks to the isometric view top right; the sheet border draws
-//   4.5  front view draws, hidden lines, projection lines drop, plan view
-//   7.2  dimensions one at a time: 110, 55, 80, Ø42 H7, 4× Ø13
-//   8.8  datums A and B; perpendicularity, flatness, position frames
-//  10.2  cap and four bolts drop on; balloons 1 to 3
-//  11.2  bill of materials builds, then the title block fills
+//   4.5  end view, hidden impeller, centre lines; cutting plane A-A
+//   5.8  projection lines across; section A-A outlines, then hatching
+//   7.6  dimensions: 282, 132, 87, Ø165, 4× Ø18 PCD 125, 180, Ø20 H7
+//   9.4  datums A and B; flatness, perpendicularity and position frames
+//  10.5  balloons 1 to 7 on the section
+//  11.3  bill of materials builds, then the tolerance row and title block
 
 import { stroke, setSegments } from "./lines";
-import { HOUSING, holeCentres, housingAssembly } from "./parts/housing";
+import { PUMP, pumpGeometries, pumpAssembly, voluteRadius } from "./parts/pump";
+import { hatchLines } from "@/lib/hatch.mjs";
 
 const RAD = Math.PI / 180;
-const END = 12.5;
+export const END = 13;
 
 // Sheet: A3 landscape, 10 mm border. Sheet coordinates have their origin at
 // the sheet's centre, x right, y up.
@@ -35,102 +46,163 @@ const IN_Y = SHEET_H / 2 - MARGIN;
 const LIFT = 4; // sheet bottom above the floor
 const SHEET_Y = SHEET_H / 2 + LIFT; // world height of the sheet's centre
 
-// View placement on the sheet (from the video's layout).
-const FV = { x: -86, y: 50 }; // front view: part centre line, flange underside
-const PV = { x: -86, y: -38 }; // plan view: bore centre
-const ISO = { x: 124, y: 64, z: 45, scale: 0.85 }; // isometric view, standing off the sheet
+// Drawing scale and view placement (shaft axis of each view, on the sheet).
+const G = 0.5;
+const EV = { x: -92, y: 30 };
+const SV = { x: 40, y: 30 };
+// Isometric view, standing off the sheet, top right.
+const ISO = { x: 136, y: 70, z: 60, scale: 0.33 };
 
-// Text heights (em, mm). About three times real drawing height, so the sheet
-// reads at the canvas size on the page.
-const DIM_EM = 12;
-const FRAME_H = 12.5;
-const FRAME_EM = 8.5;
+// Text heights (em, mm).
+const DIM_EM = 11;
+const FRAME_H = 11.5;
+const FRAME_EM = 8.8;
 const TABLE_EM = 9;
-const LABEL_EM = 6.5;
-const VALUE_EM = 9.5;
+const LABEL_EM = 7.5;
+const VALUE_EM = 9;
 const TEXT_RES = 10; // texture pixels per millimetre
 
-// Housing size on stage: large in beat 01, 1:1 on the sheet.
-const BIG = 1.6;
+// Pump size on stage: large in beat 01, ISO.scale on the sheet.
+const BIG = 0.62;
 // The showcase is built at the same millimetre scale, then the whole scene
-// is shrunk by this factor so the floor's light pool reads under the part as
-// it does on the other pages, while its fade stays inside the canvas.
+// is shrunk by this factor (as the other pages' showcases are framed).
 const SHOWCASE_ZOOM = 0.62;
 // In the showcase the drawing sheet is the backdrop: it fills most of the
-// frame, leaning back to face the raised camera like a drawing board. Its
-// centre is high enough that its lower edge clears the floor. The finished
-// housing turns at the isometric view's place on the sheet, top right,
-// standing off the sheet far enough to clear it as it turns.
+// frame, leaning back to face the raised camera like a drawing board. The
+// finished pump turns at the isometric view's place on the sheet, standing
+// off the sheet far enough to clear it as it turns.
 const SHOWCASE_SHEET = { y: 164, z: -60, lean: -30 * RAD, scale: 1.25 };
 const SHOWCASE_DIM = 0.55; // sheet brightness behind the turning part
-// shiftLeft: how far left of the isometric view's spot, so the turning part
-// stays clear of the sheet border.
-const SHOWCASE_MODEL = { scale: 1.1, standOff: 75, shiftLeft: 30 };
+const SHOWCASE_MODEL = { scale: 0.4, standOff: 95, shiftLeft: 0 };
 
-// Isometric-style orientation: turned, then tipped towards the viewer.
-const ISO_TURN = -38 * RAD;
-const ISO_TIP = 31 * RAD;
+// Isometric-style orientation: turned so the suction flange and the volute
+// face the camera, then tipped towards the viewer.
+const ISO_TURN = -42 * RAD;
+const ISO_TIP = 24 * RAD;
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ramp = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
-const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x) => x * x * (3 - 2 * x);
 const lerp = (a, b, x) => a + (b - a) * x;
 
 // Dimension placements: extension lines first, then the dimension line, then
 // the value. Times are when each dimension starts.
-const DIM_TIMES = { d110: 7.2, d55: 7.5, d80: 7.8, d42: 8.15, d13: 8.5 };
+const DIM_TIMES = {
+  d282: 7.6,
+  d132: 7.85,
+  d87: 8.1,
+  d165: 8.35,
+  d18: 8.6,
+  d180: 8.85,
+  d20: 9.1,
+};
 const placeDim = (t, start) => ({
   extension: ramp(t, start, start + 0.1),
   line: ramp(t, start + 0.08, start + 0.2),
   value: ramp(t, start + 0.15, start + 0.27),
 });
+const flag = (t, start) => ({
+  leader: ramp(t, start, start + 0.1),
+  box: ramp(t, start + 0.07, start + 0.17),
+});
+const BOM_ROWS = 8;
 
 export function paramsAt(t) {
   const move = easeInOut(ramp(t, 3.0, 4.4));
+  const dims = {};
+  Object.entries(DIM_TIMES).forEach(([key, start]) => {
+    dims[key] = placeDim(t, start);
+  });
   return {
     move,
     drift: (1 - move) * Math.sin((2 * Math.PI * t) / 15),
     fill: ramp(t, 3.3, 3.8),
     outer: ramp(t, 3.3, 4.0),
     inner: ramp(t, 3.6, 4.3),
-    front: ramp(t, 4.5, 5.3),
-    hidden: ramp(t, 5.2, 5.5),
-    frontCentre: ramp(t, 5.3, 5.5),
-    projection: ramp(t, 5.4, 5.8),
-    projectionFade: lerp(1, 0.45, ramp(t, 6.6, 7.0)),
-    planOutline: ramp(t, 5.8, 6.2),
-    planCircles: ramp(t, 6.1, 6.5),
-    planHoles: ramp(t, 6.3, 6.6),
-    planCentres: ramp(t, 6.5, 6.8),
-    d110: placeDim(t, DIM_TIMES.d110),
-    d55: placeDim(t, DIM_TIMES.d55),
-    d80: placeDim(t, DIM_TIMES.d80),
-    d42: placeDim(t, DIM_TIMES.d42),
-    d13: placeDim(t, DIM_TIMES.d13),
-    datumA: { leader: ramp(t, 8.85, 8.95), box: ramp(t, 8.92, 9.02) },
-    datumB: { leader: ramp(t, 9.1, 9.2), box: ramp(t, 9.17, 9.27) },
-    perpendicularity: { leader: ramp(t, 9.35, 9.45), box: ramp(t, 9.42, 9.52) },
-    flatness: { leader: ramp(t, 9.6, 9.7), box: ramp(t, 9.67, 9.77) },
-    position: ramp(t, 9.9, 10.05),
-    cap: easeOut(ramp(t, 10.2, 10.65)),
-    bolts: easeOut(ramp(t, 10.35, 10.75)),
-    balloons: [
-      { leader: ramp(t, 10.8, 10.92), mark: ramp(t, 10.88, 11.0) },
-      { leader: ramp(t, 10.95, 11.07), mark: ramp(t, 11.03, 11.15) },
-      { leader: ramp(t, 11.1, 11.22), mark: ramp(t, 11.18, 11.3) },
-    ],
-    table: ramp(t, 11.2, 11.6),
-    rows: [11.45, 11.55, 11.65, 11.75].map((a) => ramp(t, a, a + 0.1)),
-    tolerances: ramp(t, 11.9, 12.05),
-    title: ramp(t, 12.05, 12.2),
+    endOutline: ramp(t, 4.5, 5.3),
+    endHidden: ramp(t, 5.2, 5.45),
+    endCentres: ramp(t, 5.3, 5.55),
+    cutPlane: ramp(t, 5.5, 5.8),
+    cutLetters: ramp(t, 5.7, 5.85),
+    projection: ramp(t, 5.8, 6.1),
+    projectionFade: 1 - ramp(t, 7.4, 7.8),
+    sectionOutline: ramp(t, 6.1, 6.8),
+    sectionCentre: ramp(t, 6.6, 6.8),
+    hatch: ramp(t, 6.7, 7.25),
+    sectionLabel: ramp(t, 7.0, 7.2),
+    ...dims,
+    datumA: flag(t, 9.4),
+    flatness: flag(t, 9.6),
+    datumB: flag(t, 9.8),
+    perpendicularity: flag(t, 10.0),
+    position: ramp(t, 10.2, 10.35),
+    balloons: Array.from({ length: 7 }, (_, i) => {
+      const a = 10.5 + i * 0.11;
+      return { leader: ramp(t, a, a + 0.12), mark: ramp(t, a + 0.08, a + 0.2) };
+    }),
+    table: ramp(t, 11.3, 11.7),
+    rows: Array.from({ length: BOM_ROWS }, (_, i) => {
+      const a = 11.5 + i * 0.08;
+      return ramp(t, a, a + 0.1);
+    }),
+    tolerances: ramp(t, 12.2, 12.35),
+    title: ramp(t, 12.4, 12.55),
   };
 }
 
+// ---- Section profiles -------------------------------------------------------
+// Cut faces on z = 0, as (x, r) in pump millimetres, r measured from the
+// shaft axis: `up` above it, `down` below. The model's volute is a solid
+// sweep; the drawing shows it as a cast passage with 6 mm walls.
+const PASSAGE = 68; // inner radius of the volute passage
+const WALL = 6;
+const casingUpper = (outer) => [
+  [80, 25], [80, 82.5], [64, 82.5], [64, 32], [28, 32], [24, 36],
+  [24, outer - 7], [17, outer], [-17, outer], [-24, outer - 7],
+  [-24, 118], [-32, 118], [-32, 62], [-12, 62], [-12, PASSAGE],
+  [-18, PASSAGE + 6], [-18, outer - WALL - 6], [-12, outer - WALL],
+  [12, outer - WALL], [18, outer - WALL - 6], [18, PASSAGE + 6],
+  [12, PASSAGE], [12, 62], [16, 62], [16, 25],
+];
+// Below the axis the volute is larger (it grows towards the discharge), and
+// the foot's web and base plate are cut too.
+const casingLower = (outer) => [
+  [80, 25], [80, 82.5], [64, 82.5], [64, 32], [28, 32], [24, 36],
+  [24, outer - 7], [20, outer - 3], [20, 120], [32, 120], [32, 132],
+  [-32, 132], [-32, 120], [-20, 120], [-20, outer - 3], [-24, outer - 7],
+  [-24, 118], [-32, 118], [-32, 62], [-12, 62], [-12, PASSAGE],
+  [-18, PASSAGE + 6], [-18, outer - WALL - 6], [-12, outer - WALL],
+  [12, outer - WALL], [18, outer - WALL - 6], [18, PASSAGE + 6],
+  [12, PASSAGE], [12, 62], [16, 62], [16, 25],
+];
+const COVER = [
+  [-24.5, 24], [-24.5, 61.5], [-32.1, 61.5], [-32.1, 118], [-42.5, 118],
+  [-44, 116.5], [-44, 36], [-66.5, 36], [-68, 34.5], [-68, 13], [-56, 13],
+  [-56, 24],
+];
+const IMPELLER = [
+  [-24, 10.1], [-24, 18], [-22, 18], [-20.5, 60], [-17, 60], [-18, 18],
+  [10, 18], [16, 13], [16, 10.1],
+];
+const SEAL_ROTATING = [
+  [-34, 12.6], [-34, 21], [-38, 21], [-38, 18.5], [-41, 18.5], [-41, 21],
+  [-46, 21], [-46, 12.6],
+];
+const SEAL_SEAT = [[-47, 13], [-47, 23.5], [-56, 23.5], [-56, 13]];
+// Bolt shank through the cover and casing flanges, revolved into the cutting
+// plane at the PCD (bolts are not sectioned).
+const BOLT_R = PUMP.boltPcd / 2;
+const SHANK = [
+  [-44.1, BOLT_R - 5], [-24, BOLT_R - 5], [-24, BOLT_R + 5], [-44.1, BOLT_R + 5],
+];
+// Volute outer radius at the top (phi = 90°) and bottom (270°) of the cut.
+const VOLUTE_UP = voluteRadius(Math.PI / 2);
+const VOLUTE_DOWN = voluteRadius((3 * Math.PI) / 2);
+
 export function create({ THREE, tokens, fontFamily }) {
-  // object: everything. body: the housing, which is the large model in beat
-  // 01, the isometric view on the sheet, and the turning part in the
-  // showcase. sheet: the drawing, which stays still.
+  // object: everything. body: the pump, which is the large model in beat 01,
+  // the isometric view on the sheet, and the turning part in the showcase.
+  // sheet: the drawing, which stays still.
   const object = new THREE.Group();
   const sheet = new THREE.Group();
   object.add(sheet);
@@ -142,33 +214,25 @@ export function create({ THREE, tokens, fontFamily }) {
   // Opacity of everything on the sheet, so the showcase can dim it.
   let ink = 1;
 
-  // ---- Housing ----------------------------------------------------------
-  const finish = () =>
-    new THREE.MeshStandardMaterial({
-      color: tokens.render,
-      roughness: 0.32,
-      metalness: 0.35,
-      // A little self-light, so faces turned from the key light stay blue.
-      emissive: tokens.render,
-      emissiveIntensity: 0.12,
-    });
-  const bodySkin = finish();
-  const capSkin = finish();
-  const boltSkin = finish();
-  capSkin.transparent = true;
-  boltSkin.transparent = true;
-  const parts = housingAssembly(THREE, bodySkin);
-  parts.cap.material = capSkin;
-  parts.bolts.children.forEach((bolt) => {
-    bolt.material = boltSkin;
+  // ---- Pump ---------------------------------------------------------------
+  const skin = new THREE.MeshStandardMaterial({
+    color: tokens.render,
+    roughness: 0.32,
+    metalness: 0.35,
+    // A little self-light, so faces turned from the key light stay blue.
+    emissive: tokens.render,
+    emissiveIntensity: 0.12,
   });
+  const pumpParts = pumpGeometries(THREE);
+  Object.values(pumpParts).forEach((g) => geometries.push(g));
+  const { group: assembly } = pumpAssembly(THREE, pumpParts, skin);
   // Centre the assembly on the pivot, so it turns about its own middle.
-  const assemblyHeight = HOUSING.height + HOUSING.capThickness;
+  const bounds = new THREE.Box3().setFromObject(assembly);
+  const middle = bounds.getCenter(new THREE.Vector3());
   const pivot = new THREE.Group();
-  pivot.position.y = -assemblyHeight / 2;
-  pivot.add(parts.body, parts.cap, parts.bolts);
+  pivot.position.copy(middle).negate();
+  pivot.add(assembly);
   body.add(pivot);
-  const capSeat = parts.cap.position.y;
 
   // ---- Text -------------------------------------------------------------
   function cached(key, draw) {
@@ -313,7 +377,7 @@ export function create({ THREE, tokens, fontFamily }) {
   }
 
   // Balloon: cyan circle, white item number.
-  const BALLOON = 13;
+  const BALLOON = 12;
   function balloonTexture(n) {
     return cached(`balloon-${n}`, (ctx) => {
       const w = BALLOON + 1;
@@ -483,82 +547,220 @@ export function create({ THREE, tokens, fontFamily }) {
   ];
   const outerBorder = pen(W, 1.6).add(corners(SHEET_W / 2, SHEET_H / 2));
   const innerBorder = pen(W, 1.6).add(corners(IN_X, IN_Y));
-
-  // ---- Front view -------------------------------------------------------
-  const H = HOUSING;
-  const fx = (x) => FV.x + x;
-  const fy = (y) => FV.y + y;
-  const R = H.boss / 2;
-  const r = H.bore / 2;
-  const F = H.flange / 2;
-  const T = H.flangeThickness;
-  const top = H.height;
-  const ch = H.chamfer;
-  const hr = H.hole / 2;
-  const P = H.pitch / 2;
-
-  const front = pen(W, 1.8)
-    .add([
-      at(fx(-F), fy(0)),
-      at(fx(F), fy(0)),
-      at(fx(F), fy(T)),
-      at(fx(-F), fy(T)),
-      at(fx(-F), fy(0)),
-    ])
-    .add([
-      at(fx(-R), fy(T)),
-      at(fx(-R), fy(top - ch)),
-      at(fx(-R + ch), fy(top)),
-      at(fx(R - ch), fy(top)),
-      at(fx(R), fy(top - ch)),
-      at(fx(R), fy(T)),
-    ])
-    .add([at(fx(-R), fy(top - ch)), at(fx(R), fy(top - ch))]);
-
-  const hidden = pen(W, 1.3, { dashed: true, dash: 3, gap: 2 });
-  [-r, r].forEach((x) => hidden.add([at(fx(x), fy(top)), at(fx(x), fy(0))]));
-  [-P - hr, -P + hr, P - hr, P + hr].forEach((x) =>
-    hidden.add([at(fx(x), fy(T)), at(fx(x), fy(0))])
-  );
-
   const chain = { dashed: true, dash: 7, gap: 2.5 };
-  const frontCentre = pen(C, 1.2, chain).add([
-    at(fx(0), fy(-5)),
-    at(fx(0), fy(top + 6)),
-  ]);
+  const closed = (points) => [...points, points[0]];
 
-  // Projection lines: dropped from the front view to place the plan view.
-  const projection = pen(C, 1.1, { dashed: true, dash: 2.5, gap: 2 });
-  const pTop = FV.y - 2;
-  const pBottom = PV.y + F + 2;
-  [-F, -R, -r, r, R, F].forEach((x) =>
-    projection.add([at(fx(x), pTop), at(fx(x), pBottom)])
+  // ---- End view (from the suction end) ------------------------------------
+  // (z, y) in pump millimetres, y from the shaft axis.
+  const E = (z, y) => at(EV.x - G * z, EV.y + G * y);
+  const P = PUMP;
+  const endOutline = pen(W, 1.8);
+  const endHidden = pen(W, 1.2, { dashed: true, dash: 2.5, gap: 1.6 });
+  const endCentres = pen(C, 1.1, chain);
+
+  // Volute: the nozzle's inner side comes down to the spiral, the spiral
+  // runs round the shaft from there to the throat, and the nozzle's outer
+  // side goes back up. phi as in parts/pump.js: (y, z) = r (sin, cos).
+  const nozzleIn = P.dischargeZ - P.dischargeNozzle;
+  const nozzleOut = P.dischargeZ + P.dischargeNozzle;
+  const nozzleTop = P.dischargeFace - P.flangeThickness;
+  let lo = 0.35;
+  let hi = Math.PI / 2;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (voluteRadius(mid) * Math.cos(mid) > nozzleIn) lo = mid;
+    else hi = mid;
+  }
+  const phiStart = lo;
+  const spiral = [E(nozzleIn, nozzleTop)];
+  for (let i = 0; i <= 72; i++) {
+    const phi = lerp(phiStart, Math.PI * 2, i / 72);
+    const r = voluteRadius(phi);
+    spiral.push(E(r * Math.cos(phi), r * Math.sin(phi)));
+  }
+  spiral.push(E(nozzleOut, 2), E(nozzleOut, nozzleTop));
+  endOutline.add(spiral);
+  // Discharge flange, seen edge-on.
+  endOutline.add(
+    closed([
+      E(P.dischargeZ - P.dischargeFlange, nozzleTop),
+      E(P.dischargeZ + P.dischargeFlange, nozzleTop),
+      E(P.dischargeZ + P.dischargeFlange, P.dischargeFace),
+      E(P.dischargeZ - P.dischargeFlange, P.dischargeFace),
+    ])
+  );
+  // Suction flange, bore and holes.
+  const ring = (cz, cy, r, steps = 48) =>
+    Array.from({ length: steps + 1 }, (_, i) => {
+      const a = (i / steps) * Math.PI * 2;
+      return E(cz + r * Math.cos(a), cy + r * Math.sin(a));
+    });
+  endOutline.add(ring(0, 0, P.suctionFlange)).add(ring(0, 0, P.suctionBore));
+  const suctionHoles = [1, 3, 5, 7].map((k) => {
+    const a = (k * Math.PI) / 4;
+    return [(P.suctionPcd / 2) * Math.cos(a), (P.suctionPcd / 2) * Math.sin(a)];
+  });
+  suctionHoles.forEach(([z, y]) => endOutline.add(ring(z, y, P.holes / 2, 24)));
+  // Foot: web below the volute, then the base plate.
+  const footBase = -P.axisHeight;
+  const plateTop = footBase + 12;
+  const webTop = -Math.sqrt(VOLUTE_DOWN ** 2 - 17 ** 2);
+  endOutline.add([E(17, webTop), E(17, plateTop)]);
+  endOutline.add([E(-17, webTop), E(-17, plateTop)]);
+  endOutline.add(
+    closed([E(-85, plateTop), E(85, plateTop), E(85, footBase), E(-85, footBase)])
+  );
+  // Casing and cover back flanges (Ø236), behind the volute: visible except
+  // where the discharge nozzle or the foot's web stands in front.
+  {
+    let run = [];
+    for (let i = 0; i <= 120; i++) {
+      const a = (i / 120) * Math.PI * 2;
+      const z = P.flange * Math.cos(a);
+      const y = P.flange * Math.sin(a);
+      const hidden =
+        (z > nozzleIn && z < nozzleOut && y > 0) || (Math.abs(z) < 17 && y < 0);
+      if (hidden) {
+        if (run.length > 1) endOutline.add(run);
+        run = [];
+      } else run.push(E(z, y));
+    }
+    if (run.length > 1) endOutline.add(run);
+  }
+  // Hidden: the impeller (Ø120) behind the suction flange.
+  endHidden.add(ring(0, 0, P.impeller));
+  // Centre lines: the shaft axis, the bolt circle and the discharge nozzle.
+  endCentres
+    .add([E(-128, 0), E(128, 0)])
+    .add([E(0, -P.axisHeight - 8), E(0, P.flange + 4)])
+    .add(ring(0, 0, P.suctionPcd / 2, 64))
+    .add([E(P.dischargeZ, nozzleTop - 14), E(P.dischargeZ, P.dischargeFace + 8)]);
+
+  // Cutting plane A-A: on z = 0, thick at its ends, arrows pointing the way
+  // section A-A is seen (towards -z, which is to the right on the sheet).
+  const cutTop = EV.y + G * P.flange + 4;
+  const cutBottom = EV.y + G * footBase - 4;
+  const cutPlane = pen(C, 2.6)
+    .add([at(EV.x, cutTop), at(EV.x, cutTop + 7)])
+    .add([at(EV.x, cutBottom), at(EV.x, cutBottom - 7)])
+    .add([at(EV.x, cutTop + 7), at(EV.x + 9, cutTop + 7)])
+    .add([at(EV.x, cutBottom - 7), at(EV.x + 9, cutBottom - 7)]);
+  const cutArrows = [cutTop + 7, cutBottom - 7].map((y) => {
+    const arrow = triangle(C);
+    arrow.set(EV.x + 12.5, y, 0, 3.6, 1.6);
+    return arrow;
+  });
+  const cutLetters = [cutTop + 7, cutBottom - 7].map((y) =>
+    place(quad(textTexture("A", DIM_EM, { weight: 600 })), EV.x + 19, y)
   );
 
-  // ---- Plan view --------------------------------------------------------
-  const px = (x) => PV.x + x;
-  const py = (y) => PV.y + y;
-  const k = H.corner;
-  const planOutline = pen(W, 1.8).add([
-    ...arc(px(-F + k), py(F - k), k, 90, 180, 8),
-    ...arc(px(-F + k), py(-F + k), k, 180, 270, 8),
-    ...arc(px(F - k), py(-F + k), k, 270, 360, 8),
-    ...arc(px(F - k), py(F - k), k, 0, 90, 8),
-    at(px(-F + k), py(F)),
+  // ---- Section A-A ----------------------------------------------------------
+  // (x, y) in pump millimetres, y from the shaft axis.
+  const S = (x, y) => at(SV.x + G * x, SV.y + G * y);
+  const sheetXY = (x, y) => [SV.x + G * x, SV.y + G * y];
+  const upper = (poly) => poly.map(([x, r]) => sheetXY(x, r));
+  const lower = (poly) => poly.map(([x, r]) => sheetXY(x, -r));
+  const asPath = (poly) => closed(poly.map(([x, y]) => at(x, y)));
+
+  const casingUp = upper(casingUpper(VOLUTE_UP));
+  const casingDown = lower(casingLower(VOLUTE_DOWN));
+  const coverUp = upper(COVER);
+  const coverDown = lower(COVER);
+  const impellerUp = upper(IMPELLER);
+  const impellerDown = lower(IMPELLER);
+  const seals = [
+    upper(SEAL_ROTATING),
+    lower(SEAL_ROTATING),
+    upper(SEAL_SEAT),
+    lower(SEAL_SEAT),
+  ];
+  const shankUp = upper(SHANK);
+  const shankDown = lower(SHANK);
+
+  const sectionOutline = pen(W, 1.8);
+  [casingUp, casingDown, coverUp, coverDown, impellerUp, impellerDown, ...seals]
+    .forEach((poly) => sectionOutline.add(asPath(poly)));
+  // Impeller vanes, beyond the cut: their tips and front edges.
+  [1, -1].forEach((s) =>
+    sectionOutline.add([S(-17, s * 59.5), S(2.5, s * 59.5), S(2.5, s * 18)])
+  );
+  // Shaft (not sectioned), from its back end to the impeller nut.
+  const shaftProfile = [
+    [-100, 10], [-99, 11], [-76, 11], [-76, 12], [-24, 12], [-24, 10],
+    [16, 10],
+  ];
+  sectionOutline.add([
+    ...shaftProfile.map(([x, r]) => S(x, r)),
+    ...shaftProfile.slice().reverse().map(([x, r]) => S(x, -r)),
+    S(-100, 10),
   ]);
-  const planCircles = pen(W, 1.8)
-    .add(circle(px(0), py(0), R))
-    .add(circle(px(0), py(0), R - ch))
-    .add(circle(px(0), py(0), r));
-  const planHoles = pen(W, 1.8);
-  holeCentres().forEach(([x, z]) => planHoles.add(circle(px(x), py(-z), hr)));
-  const planCentres = pen(C, 1.2, chain)
-    .add([at(px(-F - 7), py(0)), at(px(F + 7), py(0))])
-    .add([at(px(0), py(-F - 7)), at(px(0), py(F + 7))]);
-  holeCentres().forEach(([x, z]) => {
-    planCentres.add([at(px(x - 10), py(-z)), at(px(x + 10), py(-z))]);
-    planCentres.add([at(px(x), py(-z - 10)), at(px(x), py(-z + 10))]);
+  [-76, -24].forEach((x) => sectionOutline.add([S(x, 12), S(x, -12)]));
+  // Impeller nut (not sectioned): hex seen across its corners.
+  const nutCorner = P.nutAcrossFlats / Math.sqrt(3);
+  sectionOutline.add(
+    closed([
+      S(P.nutBack, nutCorner),
+      S(P.nutFront, nutCorner),
+      S(P.nutFront, -nutCorner),
+      S(P.nutBack, -nutCorner),
+    ])
+  );
+  [nutCorner / 2, -nutCorner / 2].forEach((y) =>
+    sectionOutline.add([S(P.nutBack, y), S(P.nutFront, y)])
+  );
+  // Cover bolts (not sectioned), revolved into the plane at the PCD.
+  const headFront = P.coverFlangeBack - P.gap;
+  const headBack = headFront - P.boltHead;
+  const boltCorner = P.boltAcrossFlats / Math.sqrt(3);
+  [1, -1].forEach((s) => {
+    sectionOutline.add(
+      closed([
+        S(headBack, s * (BOLT_R - boltCorner)),
+        S(headFront, s * (BOLT_R - boltCorner)),
+        S(headFront, s * (BOLT_R + boltCorner)),
+        S(headBack, s * (BOLT_R + boltCorner)),
+      ])
+    );
+    [BOLT_R - boltCorner / 2, BOLT_R + boltCorner / 2].forEach((r) =>
+      sectionOutline.add([S(headBack, s * r), S(headFront, s * r)])
+    );
+    sectionOutline.add([
+      S(headFront, s * (BOLT_R - 5)),
+      S(P.boltTip, s * (BOLT_R - 5)),
+      S(P.boltTip, s * (BOLT_R + 5)),
+      S(headFront, s * (BOLT_R + 5)),
+    ]);
   });
+  const sectionCentre = pen(C, 1.1, chain).add([S(-108, 0), S(88, 0)]);
+
+  // Hatching: one direction and spacing per part, as a drawing would.
+  // The bolt shanks are cut out of the flanges they pass through.
+  const hatch = pen(W, 0.9);
+  const addHatch = (polys, angle, spacing) =>
+    hatchLines(polys, angle, spacing).forEach(([a, b]) =>
+      hatch.add([at(a[0], a[1], 0.25), at(b[0], b[1], 0.25)])
+    );
+  addHatch([casingUp, shankUp], 45, 2.6);
+  addHatch([casingDown, shankDown], 45, 2.6);
+  addHatch([coverUp, shankUp], -45, 2.6);
+  addHatch([coverDown, shankDown], -45, 2.6);
+  addHatch([impellerUp], 30, 1.6);
+  addHatch([impellerDown], 30, 1.6);
+  seals.forEach((poly) => addHatch([poly], 45, 1.2));
+
+  const sectionLabel = place(
+    quad(textTexture("SECTION A-A", DIM_EM, { weight: 600 })),
+    SV.x + 2,
+    EV.y + G * footBase - 35
+  );
+
+  // Projection lines between the views, at the heights both views share.
+  const projection = pen(C, 1.1, { dashed: true, dash: 2.5, gap: 2 });
+  const pLeft = EV.x + G * P.flange + 3;
+  const pRight = SV.x + G * P.coverBack - 3;
+  [P.flange, P.suctionFlange, -P.suctionFlange, -P.flange].forEach((y) =>
+    projection.add([at(pLeft, EV.y + G * y), at(pRight, EV.y + G * y)])
+  );
 
   // ---- Dimensions -------------------------------------------------------
   // A linear dimension between two feature points a and b (sheet coords),
@@ -568,8 +770,6 @@ export function create({ THREE, tokens, fontFamily }) {
   function dimension({ a, b, side, reach, value, boxed = false, gap = 2 }) {
     const extension = pen(C, 1.1);
     const line = pen(C, 1.3);
-    // Vertical dimensions (side along x) put the line at x = reach;
-    // horizontal ones at y = reach.
     const vertical = Boolean(side.x);
     const onLine = (p, beyond) =>
       vertical
@@ -613,250 +813,212 @@ export function create({ THREE, tokens, fontFamily }) {
     };
   }
 
-  const d110 = dimension({
-    a: { x: px(-F), y: py(-F) },
-    b: { x: px(F), y: py(-F) },
-    side: { x: 0, y: -1 },
-    reach: py(-F) - 13,
-    value: "110",
-  });
-  const d55 = dimension({
-    a: { x: fx(R - ch), y: fy(top) },
-    b: { x: fx(F), y: fy(0) },
-    side: { x: 1, y: 0 },
-    reach: fx(F) + 12,
-    value: "55",
-  });
-  const d80 = dimension({
-    a: { x: px(-P), y: py(P) },
-    b: { x: px(-P), y: py(-P) },
+  // A leader from a point on the drawing to a note: the arrow on the part,
+  // a straight run out, then a short shoulder into the note.
+  function leaderNote({ tip, elbow, text, anchor = "left", frame = null }) {
+    const shoulder = anchor === "left" ? 5 : -5;
+    const line = pen(C, 1.3).add([
+      at(tip.x, tip.y),
+      at(elbow.x, elbow.y),
+      at(elbow.x + shoulder, elbow.y),
+    ]);
+    const arrow = triangle(C);
+    arrow.set(
+      tip.x,
+      tip.y,
+      (Math.atan2(tip.y - elbow.y, tip.x - elbow.x) * 180) / Math.PI
+    );
+    const note = place(
+      quad(textTexture(text, DIM_EM)),
+      elbow.x + shoulder + (anchor === "left" ? 1 : -1),
+      elbow.y,
+      { anchor }
+    );
+    const extra = frame
+      ? place(quad(frameTexture(frame)), elbow.x + shoulder + 1, elbow.y - FRAME_H - 1.5, {
+          anchor: "left",
+        })
+      : null;
+    return {
+      extra,
+      set({ line: l, value: v }) {
+        line.set(l);
+        arrow.show(l >= 0.98 ? 1 : 0);
+        showQuad(note, v);
+      },
+    };
+  }
+
+  const baseY = EV.y + G * footBase;
+  const d282 = dimension({
+    a: E(85, footBase),
+    b: E(P.dischargeZ + P.dischargeFlange, P.dischargeFace),
     side: { x: -1, y: 0 },
-    reach: px(-F) - 13,
-    value: "80",
-    boxed: true,
-    gap: 9,
+    reach: EV.x - G * (P.dischargeZ + P.dischargeFlange) - 12,
+    value: "282",
   });
-  const d42 = dimension({
-    a: { x: fx(-r), y: fy(top) },
-    b: { x: fx(r), y: fy(top) },
+  const d132 = dimension({
+    a: E(-85, footBase),
+    b: E(-128, 0),
+    side: { x: 1, y: 0 },
+    reach: EV.x + G * P.flange + 9,
+    value: "132",
+  });
+  const d87 = dimension({
+    a: E(P.dischargeZ, P.dischargeFace + 8),
+    b: E(0, P.flange + 4),
     side: { x: 0, y: 1 },
-    reach: fy(top) + 12,
-    value: "Ø42 H7",
+    reach: EV.y + G * P.dischargeFace + 14,
+    value: "87",
   });
-
-  // 4× Ø13: leader from the top right hole to the note, with the position
-  // frame under it.
-  const holeAt = { x: px(P), y: py(P) };
-  const leaderDir = { x: Math.SQRT1_2, y: Math.SQRT1_2 };
-  const noteX = px(F) + 8;
-  const noteY = py(F) + 4;
-  const d13Leader = pen(C, 1.3).add([
-    at(noteX - 1, noteY),
-    at(noteX - 6, noteY),
-    at(holeAt.x + leaderDir.x * hr, holeAt.y + leaderDir.y * hr),
-  ]);
-  const d13Arrow = triangle(C);
-  d13Arrow.set(
-    holeAt.x + leaderDir.x * hr,
-    holeAt.y + leaderDir.y * hr,
-    (Math.atan2(
-      holeAt.y + leaderDir.y * hr - noteY,
-      holeAt.x + leaderDir.x * hr - (noteX - 6)
-    ) *
-      180) /
-      Math.PI
-  );
-  const d13Note = place(quad(textTexture("4× Ø13", DIM_EM)), noteX, noteY, {
-    anchor: "left",
+  const dirA = 238 * RAD;
+  const d165 = leaderNote({
+    tip: {
+      x: EV.x - G * P.suctionFlange * Math.cos(dirA),
+      y: EV.y + G * P.suctionFlange * Math.sin(dirA),
+    },
+    elbow: { x: EV.x - 40, y: baseY + 12 },
+    text: "Ø165",
+    anchor: "right",
   });
-  const positionFrame = place(
-    quad(
-      frameTexture([{ symbol: "position" }, "Ø0.2", "A", "B"])
-    ),
-    noteX,
-    noteY - FRAME_H - 2,
-    { anchor: "left" }
-  );
-
-  // ---- Datums and frames ------------------------------------------------
-  // Datum A: the flange underside. Triangle on the face, leader down to A.
-  const aX = fx(-30);
-  const datumALeader = pen(W, 1.3).add([at(aX, fy(0) - 3), at(aX, fy(-7))]);
-  const datumATriangle = triangle(W);
-  datumATriangle.set(aX, fy(0) - 3.2, -90, 3.2, 2);
-  const datumABox = place(quad(frameTexture(["A"])), aX, fy(-7) - FRAME_H / 2 - 0.4);
-
-  // Datum B: the bore, attached to the Ø42 dimension line.
-  const bY = fy(top) + 12;
-  const datumBLeader = pen(W, 1.3).add([
-    at(fx(-r) - 3.2, bY),
-    at(fx(-r) - 12, bY),
-  ]);
-  const datumBTriangle = triangle(W);
-  datumBTriangle.set(fx(-r) - 3.2, bY, 180, 3.2, 2);
-  const datumBBox = place(quad(frameTexture(["B"])), fx(-r) - 12, bY, {
+  // 4× Ø18 on a 125 PCD: leader from the top right hole (z < 0, y > 0).
+  const hole = suctionHoles.find(([z, y]) => z < 0 && y > 0);
+  const holeTip = {
+    x: EV.x - G * hole[0] + (G * P.holes) / 2 * Math.SQRT1_2,
+    y: EV.y + G * hole[1] + (G * P.holes) / 2 * Math.SQRT1_2,
+  };
+  const d18 = leaderNote({
+    tip: holeTip,
+    elbow: { x: EV.x + 30, y: EV.y + G * P.dischargeFace + 18 },
+    text: "4× Ø18 PCD 125",
+    frame: [{ symbol: "position" }, "Ø0.5", "B", "A"],
+  });
+  const positionFrame = d18.extra;
+  const d180 = dimension({
+    a: S(P.shaftBack, 0),
+    b: S(P.suctionFace, -P.suctionFlange),
+    side: { x: 0, y: -1 },
+    reach: baseY - 13,
+    value: "180",
+  });
+  const d20 = leaderNote({
+    tip: { x: SV.x + G * -4, y: SV.y + G * (P.seat + P.gap) },
+    elbow: { x: SV.x - 32, y: SV.y + 44 },
+    text: "Ø20 H7",
     anchor: "right",
   });
 
-  // Perpendicularity of the bore to A, on the end of the Ø42 dimension line.
-  const perpLeader = pen(C, 1.3).add([at(fx(r) + 3, bY), at(fx(r) + 11, bY)]);
-  const perpFrame = place(
-    quad(frameTexture([{ symbol: "perpendicularity" }, "Ø0.05", "A"])),
-    fx(r) + 11,
-    bY,
-    { anchor: "left" }
-  );
+  // ---- Datums and frames ------------------------------------------------
+  // Datum A: the foot's underside, in the end view.
+  const aX = EV.x - 30;
+  const datumALeader = pen(W, 1.3).add([at(aX, baseY - 3), at(aX, baseY - 8)]);
+  const datumATriangle = triangle(W);
+  datumATriangle.set(aX, baseY - 3.2, -90, 3.2, 2);
+  const datumABox = place(quad(frameTexture(["A"])), aX, baseY - 8 - FRAME_H / 2 - 0.4);
 
-  // Flatness of the flange underside.
-  const flatX = fx(6);
-  const flatY = fy(-9);
+  // Flatness of the foot's underside.
+  const flatX = EV.x + 32;
+  const flatY = baseY - 10;
   const flatLeader = pen(C, 1.3).add([
-    at(flatX + 14, flatY),
+    at(flatX + 9, flatY),
     at(flatX, flatY),
-    at(flatX, fy(0) - 3.4),
+    at(flatX, baseY - 3.4),
   ]);
   const flatArrow = triangle(C);
-  flatArrow.set(flatX, fy(0), 90);
+  flatArrow.set(flatX, baseY, 90);
   const flatFrame = place(
-    quad(frameTexture([{ symbol: "flatness" }, "0.05"])),
-    flatX + 14,
+    quad(frameTexture([{ symbol: "flatness" }, "0.1"])),
+    flatX + 9,
     flatY,
     { anchor: "left" }
   );
 
-  // ---- Balloons ---------------------------------------------------------
-  // Each balloon sits on the sheet; its leader runs to a point on the part,
-  // which stands off the sheet, so the leader is drawn in 3D.
-  // Each balloon's leader ends on the part point nearest the balloon as
-  // seen on the sheet, picked from a set of candidates on that part (flange
-  // edge, cap rim, bolt head corners), so it lands on the silhouette however
-  // the part is turned.
-  const flangeEdge = [];
-  for (let i = 0; i < 40; i++) {
-    const s_ = -F + (i / 39) * 2 * F;
-    flangeEdge.push([s_, 0, F], [s_, 0, -F], [F, 0, s_], [-F, 0, s_]);
-  }
-  const capRim = Array.from({ length: 36 }, (_, i) => {
-    const a = (i / 36) * Math.PI * 2;
-    return [(H.cap / 2) * Math.cos(a), H.capThickness * 0.45, (H.cap / 2) * Math.sin(a)];
-  });
-  const boltCorners = [];
-  parts.bolts.children.forEach((bolt) => {
-    const corner = H.boltAcrossFlats / Math.sqrt(3);
-    for (let i = 0; i < 6; i++) {
-      const a = bolt.rotation.y + (i * Math.PI) / 3;
-      boltCorners.push([
-        bolt.position.x + corner * Math.cos(a),
-        bolt.position.y + H.boltHead * 0.6,
-        bolt.position.z - corner * Math.sin(a),
-      ]);
-    }
-  });
-  const balloonSpecs = [
-    { n: 1, x: 64, y: -7, owner: parts.body, points: flangeEdge },
-    { n: 2, x: 66, y: 116, owner: parts.cap, points: capRim },
-    { n: 3, x: 186, y: 100, owner: parts.bolts, points: boltCorners },
-  ];
-  const balloons = balloonSpecs.map((spec) => {
-    const mark = place(quad(balloonTexture(spec.n), { order: 4 }), spec.x, spec.y);
-    const leader = stroke(C, 1.3);
-    leader.renderOrder = 3;
-    object.add(leader);
-    return { ...spec, mark, leader };
+  // Datum B: the suction flange face, in the section.
+  const faceX = SV.x + G * P.suctionFace;
+  const bY = SV.y + G * 52;
+  const datumBLeader = pen(W, 1.3).add([at(faceX + 3.2, bY), at(faceX + 10, bY)]);
+  const datumBTriangle = triangle(W);
+  datumBTriangle.set(faceX + 3.2, bY, 0, 3.2, 2);
+  const datumBBox = place(quad(frameTexture(["B"])), faceX + 10, bY, {
+    anchor: "left",
   });
 
-  function setBalloons(state, show) {
-    object.updateMatrixWorld(true);
-    const toObject = new THREE.Matrix4().copy(object.matrixWorld).invert();
-    const toSheet = new THREE.Matrix4().copy(sheet.matrixWorld).invert();
-    const point = new THREE.Vector3();
-    balloons.forEach((balloon, i) => {
-      const { leader: l, mark: m } = show ? state[i] : { leader: 0, mark: 0 };
-      showQuad(balloon.mark, m);
-      if (l <= 0.001) {
-        setSegments(balloon.leader, []);
-        return;
-      }
-      let best = null;
-      let bestDistance = Infinity;
-      balloon.points.forEach(([x, y, z]) => {
-        balloon.owner.localToWorld(point.set(x, y, z));
-        const onSheet = point.clone().applyMatrix4(toSheet);
-        const d = Math.hypot(onSheet.x - balloon.x, onSheet.y - balloon.y);
-        if (d < bestDistance) {
-          bestDistance = d;
-          best = point.clone();
-        }
-      });
-      const anchor = best.applyMatrix4(toObject);
-      const end = sheet
-        .localToWorld(new THREE.Vector3(balloon.x, balloon.y, 0.3))
-        .applyMatrix4(toObject);
-      // From the part out to the balloon's edge.
-      const toward = end.sub(anchor);
-      toward.setLength(Math.max(0, toward.length() - BALLOON / 2) * l);
-      setSegments(balloon.leader, [anchor.clone(), anchor.clone().add(toward)]);
-      balloon.leader.material.opacity = ink;
+  // Perpendicularity of the suction flange face to A.
+  const perpY = SV.y - G * 50;
+  const perpLeader = pen(C, 1.3).add([at(faceX + 3.4, perpY), at(faceX + 10, perpY)]);
+  const perpArrow = triangle(C);
+  perpArrow.set(faceX, perpY, 180);
+  const perpFrame = place(
+    quad(frameTexture([{ symbol: "perpendicularity" }, "0.1", "A"])),
+    faceX + 10,
+    perpY,
+    { anchor: "left" }
+  );
+
+  // ---- Balloons ---------------------------------------------------------
+  // On the section, where every part can be seen: a dot on the part, a
+  // leader out to the balloon. Items as in the bill of materials.
+  const balloonSpecs = [
+    { n: 1, from: [70, -70], x: 70, y: -26 },
+    { n: 2, from: [-19, 50], x: 60, y: 120 },
+    { n: 3, from: [22, 4], x: 78, y: 120 },
+    { n: 4, from: [-40, 16], x: -4, y: 46 },
+    { n: 5, from: [-38, 110], x: 42, y: 120 },
+    { n: 6, from: [-90, -10], x: -1, y: 14 },
+    { n: 7, from: [-48, BOLT_R + 4], x: -2, y: 92 },
+  ];
+  const balloons = balloonSpecs.map((spec) => {
+    const [fx, fy] = sheetXY(...spec.from);
+    const dx = spec.x - fx;
+    const dy = spec.y - fy;
+    const length = Math.hypot(dx, dy);
+    const reach = (length - BALLOON / 2) / length;
+    const leader = pen(C, 1.3)
+      .add([at(fx, fy), at(fx + dx * reach, fy + dy * reach)]);
+    const dot = pen(C, 2.2).add(circleAt(fx, fy, 0.7));
+    const mark = place(quad(balloonTexture(spec.n), { order: 4 }), spec.x, spec.y);
+    return { leader, dot, mark };
+  });
+  function circleAt(cx, cy, r) {
+    return Array.from({ length: 13 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2;
+      return at(cx + r * Math.cos(a), cy + r * Math.sin(a));
     });
   }
 
   // ---- Title block ------------------------------------------------------
-  // Bottom right, inside the border: bill of materials over the tolerance
-  // row and the title row.
+  // Bottom right, inside the border: the bill of materials over the
+  // tolerance row and the title row. The bill of materials is narrower
+  // than the title block, so section A-A keeps its room.
   const TB = { right: IN_X, bottom: -IN_Y, width: 220 };
   const tbLeft = TB.right - TB.width;
-  const ROW = 14.5; // bill of materials row height
-  const TALL = 25; // tolerance and title rows
-  const bomTop = TB.bottom + TALL * 2 + ROW * 4;
-  const colItem = 24;
-  const colQty = 24;
+  const ROW = 11; // bill of materials row height
+  const TALL = 20; // tolerance and title rows
+  const bomLeft = TB.right - 116;
+  const bomBottom = TB.bottom + TALL * 2;
+  const bomTop = bomBottom + ROW * BOM_ROWS;
+  const colItem = 16;
+  const colQty = 16;
   const table = pen(W, 1.3);
-  const hLine = (y) => table.add([at(tbLeft, y), at(TB.right, y)]);
+  const hLine = (y, left = bomLeft) => table.add([at(left, y), at(TB.right, y)]);
   const vLine = (x, y1, y2) => table.add([at(x, y1), at(x, y2)]);
   // Outline first, then rows top to bottom, then the column rules.
   table.add([
     at(tbLeft, TB.bottom),
-    at(tbLeft, bomTop),
+    at(tbLeft, bomBottom),
+    at(bomLeft, bomBottom),
+    at(bomLeft, bomTop),
     at(TB.right, bomTop),
   ]);
-  for (let i = 1; i <= 4; i++) hLine(bomTop - ROW * i);
-  hLine(TB.bottom + TALL);
-  const bomBottom = bomTop - ROW * 4;
-  vLine(tbLeft + colItem, bomTop, bomBottom);
+  for (let i = 1; i < BOM_ROWS; i++) hLine(bomTop - ROW * i);
+  hLine(bomBottom);
+  hLine(TB.bottom + TALL, tbLeft);
+  vLine(bomLeft + colItem, bomTop, bomBottom);
   vLine(TB.right - colQty, bomTop, bomBottom);
   const tolSplit = [tbLeft + 84, tbLeft + 148];
   tolSplit.forEach((x) => vLine(x, bomBottom, TB.bottom + TALL));
   const titleSplit = [tbLeft + 96, TB.right - 38];
   titleSplit.forEach((x) => vLine(x, TB.bottom + TALL, TB.bottom));
-
-  // Bill of materials rows: header at the bottom, items above it (item 1
-  // nearest the header), as a SolidWorks BOM table sits on a title block.
-  const bomRows = [
-    { cells: ["ITEM", "DESCRIPTION", "QTY"], em: LABEL_EM, weight: 400 },
-    { cells: ["1", "HOUSING BODY", "1"] },
-    { cells: ["2", "CAP", "1"] },
-    { cells: ["3", "BOLT M12 × 40", "4"] },
-  ].map((row, i) => {
-    const y = bomBottom + ROW * i + ROW / 2;
-    const xs = [
-      tbLeft + colItem / 2,
-      (tbLeft + colItem + TB.right - colQty) / 2,
-      TB.right - colQty / 2,
-    ];
-    const colour = i === 0 ? "#94a3b8" : tokens.ink;
-    return row.cells.map((text, j) =>
-      place(
-        quad(
-          textTexture(text, row.em ?? TABLE_EM, {
-            weight: row.weight ?? 400,
-            colour,
-          })
-        ),
-        xs[j],
-        y
-      )
-    );
-  });
 
   // Labelled cells: small grey label at the top left, value below.
   // Shrink a quad that would overrun its cell.
@@ -866,9 +1028,38 @@ export function create({ THREE, tokens, fontFamily }) {
     return mesh;
   }
 
+  // Bill of materials rows: header at the bottom, items above it (item 1
+  // nearest the header), as a SolidWorks BOM table sits on a title block.
+  const descWidth = 116 - colItem - colQty - 4;
+  const bomRows = [
+    { cells: ["ITEM", "DESCRIPTION", "QTY"], em: LABEL_EM },
+    { cells: ["1", "CASING", "1"] },
+    { cells: ["2", "IMPELLER Ø120", "1"] },
+    { cells: ["3", "NUT M16", "1"] },
+    { cells: ["4", "MECH. SEAL Ø24", "1"] },
+    { cells: ["5", "BACK COVER", "1"] },
+    { cells: ["6", "SHAFT", "1"] },
+    { cells: ["7", "HEX BOLT M10", "8"] },
+  ].map((row, i) => {
+    const y = bomBottom + ROW * i + ROW / 2;
+    const xs = [
+      bomLeft + colItem / 2,
+      (bomLeft + colItem + TB.right - colQty) / 2,
+      TB.right - colQty / 2,
+    ];
+    const colour = i === 0 ? tokens.muted : tokens.ink;
+    return row.cells.map((text, j) =>
+      place(
+        fit(quad(textTexture(text, row.em ?? TABLE_EM, { colour })), j === 1 ? descWidth : colItem - 2),
+        xs[j],
+        y
+      )
+    );
+  });
+
   function cell(label, value, left, bottom, height, width) {
     const labelQuad = place(
-      quad(textTexture(label, LABEL_EM, { colour: "#94a3b8" })),
+      quad(textTexture(label, LABEL_EM, { colour: tokens.muted })),
       left + 1.5,
       bottom + height - LABEL_EM * 0.75,
       { anchor: "left" }
@@ -877,7 +1068,7 @@ export function create({ THREE, tokens, fontFamily }) {
       ? place(
           fit(quad(textTexture(value, VALUE_EM, { weight: 600 })), width - 4),
           left + 2,
-          bottom + height * 0.36,
+          bottom + height * 0.34,
           { anchor: "left" }
         )
       : null;
@@ -907,7 +1098,7 @@ export function create({ THREE, tokens, fontFamily }) {
       ctx.stroke();
       return { w, h };
     });
-    return place(quad(texture), tolSplit[1] + 3, tolY + TALL * 0.38, {
+    return place(quad(texture), tolSplit[1] + 3, tolY + TALL * 0.36, {
       anchor: "left",
     });
   })();
@@ -918,8 +1109,8 @@ export function create({ THREE, tokens, fontFamily }) {
     projectionSymbol,
   ];
   const titleRow = [
-    ...cell("TITLE", "FLANGED HOUSING", tbLeft, TB.bottom, TALL, titleSplit[0] - tbLeft),
-    ...cell("SHEET", "A3 · 1:1 · REV A", titleSplit[0], TB.bottom, TALL, titleSplit[1] - titleSplit[0]),
+    ...cell("TITLE", "CENTRIFUGAL PUMP", tbLeft, TB.bottom, TALL, titleSplit[0] - tbLeft),
+    ...cell("SHEET", "A3 · 1:2 · REV A", titleSplit[0], TB.bottom, TALL, titleSplit[1] - titleSplit[0]),
     ...cell("NO.", "1 OF 1", titleSplit[1], TB.bottom, TALL, TB.right - titleSplit[1]),
   ];
 
@@ -934,9 +1125,9 @@ export function create({ THREE, tokens, fontFamily }) {
   let showcaseOn = false;
   let spin = 0;
 
-  // The video's large model sits a little in front of the sheet's plane, so
-  // it never cuts through the sheet as the sheet arrives.
-  const bigAt = new THREE.Vector3(0, SHEET_Y - 6, 110);
+  // The large model sits in front of the sheet's plane, so it never cuts
+  // through the sheet as the sheet arrives.
+  const bigAt = new THREE.Vector3(0, SHEET_Y - 4, 130);
   const isoAt = new THREE.Vector3(ISO.x, SHEET_Y + ISO.y, ISO.z);
 
   function apply() {
@@ -944,7 +1135,7 @@ export function create({ THREE, tokens, fontFamily }) {
 
     object.scale.setScalar(showcaseOn ? SHOWCASE_ZOOM : 1);
 
-    // Housing.
+    // Pump.
     if (showcaseOn) {
       // The isometric view's spot on the sheet, in the sheet's own axes
       // (right, up along the lean, out of the sheet towards the camera).
@@ -962,16 +1153,6 @@ export function create({ THREE, tokens, fontFamily }) {
       body.scale.setScalar(lerp(BIG, ISO.scale, p.move));
       body.rotation.set(ISO_TIP, ISO_TURN + 0.1 * p.drift, 0, "XYZ");
     }
-    const capIn = showcaseOn ? 1 : p.cap;
-    const boltsIn = showcaseOn ? 1 : p.bolts;
-    parts.cap.position.y = capSeat + 34 * (1 - capIn);
-    capSkin.opacity = capIn;
-    capSkin.depthWrite = capIn > 0.99;
-    parts.cap.visible = capIn > 0.001;
-    parts.bolts.position.y = 22 * (1 - boltsIn);
-    boltSkin.opacity = boltsIn;
-    boltSkin.depthWrite = boltsIn > 0.99;
-    parts.bolts.visible = boltsIn > 0.001;
 
     // Sheet.
     if (showcaseOn) {
@@ -989,35 +1170,46 @@ export function create({ THREE, tokens, fontFamily }) {
 
     outerBorder.set(p.outer);
     innerBorder.set(p.inner);
-    front.set(p.front);
-    hidden.set(p.hidden);
-    frontCentre.set(p.frontCentre);
+    endOutline.set(p.endOutline);
+    endHidden.set(p.endHidden);
+    endCentres.set(p.endCentres);
+    cutPlane.set(p.cutPlane);
+    cutArrows.forEach((arrow) => arrow.show(p.cutPlane >= 0.98 ? 1 : 0));
+    cutLetters.forEach((mesh) => showQuad(mesh, p.cutLetters));
     projection.set(p.projection, p.projectionFade);
-    planOutline.set(p.planOutline);
-    planCircles.set(p.planCircles);
-    planHoles.set(p.planHoles);
-    planCentres.set(p.planCentres);
+    sectionOutline.set(p.sectionOutline);
+    sectionCentre.set(p.sectionCentre);
+    hatch.set(p.hatch, 0.55);
+    showQuad(sectionLabel, p.sectionLabel);
 
-    d110.set(p.d110);
-    d55.set(p.d55);
-    d80.set(p.d80);
-    d42.set(p.d42);
-    d13Leader.set(p.d13.line);
-    d13Arrow.show(p.d13.line >= 0.98 ? 1 : 0);
-    showQuad(d13Note, p.d13.value);
+    d282.set(p.d282);
+    d132.set(p.d132);
+    d87.set(p.d87);
+    d165.set(p.d165);
+    d18.set(p.d18);
+    d180.set(p.d180);
+    d20.set(p.d20);
 
     datumALeader.set(p.datumA.leader);
     datumATriangle.show(p.datumA.leader > 0 ? 1 : 0);
     showQuad(datumABox, p.datumA.box);
+    flatLeader.set(p.flatness.leader);
+    flatArrow.show(p.flatness.leader >= 0.98 ? 1 : 0);
+    showQuad(flatFrame, p.flatness.box);
     datumBLeader.set(p.datumB.leader);
     datumBTriangle.show(p.datumB.leader > 0 ? 1 : 0);
     showQuad(datumBBox, p.datumB.box);
     perpLeader.set(p.perpendicularity.leader);
+    perpArrow.show(p.perpendicularity.leader >= 0.98 ? 1 : 0);
     showQuad(perpFrame, p.perpendicularity.box);
-    flatLeader.set(p.flatness.leader);
-    flatArrow.show(p.flatness.leader >= 0.98 ? 1 : 0);
-    showQuad(flatFrame, p.flatness.box);
     showQuad(positionFrame, p.position);
+
+    balloons.forEach((balloon, i) => {
+      const state = p.balloons[i];
+      balloon.leader.set(state.leader);
+      balloon.dot.set(state.leader > 0 ? 1 : 0);
+      showQuad(balloon.mark, state.mark);
+    });
 
     table.set(p.table);
     bomRows.forEach((row, i) =>
@@ -1025,9 +1217,6 @@ export function create({ THREE, tokens, fontFamily }) {
     );
     tolerances.forEach((mesh) => showQuad(mesh, p.tolerances));
     titleRow.forEach((mesh) => showQuad(mesh, p.title));
-
-    // Balloons point at the isometric view, which the showcase takes away.
-    setBalloons(p.balloons, !showcaseOn);
   }
 
   function update(t) {
@@ -1036,9 +1225,8 @@ export function create({ THREE, tokens, fontFamily }) {
   }
 
   // Showcase view, independent of scene time: the story ends on the sheet,
-  // so the showcase brings the finished assembly (body, cap and bolts) off
-  // the sheet to stand at the origin, turning, with the completed sheet
-  // fixed and dimmed behind it. No balloons: they belong to the iso view.
+  // so the showcase brings the finished pump off the sheet to turn in front
+  // of it, with the completed sheet fixed and dimmed behind it.
   function view({ spin: angle, showcase }) {
     const on = showcase > 0.5;
     spin = angle;
@@ -1054,12 +1242,13 @@ export function create({ THREE, tokens, fontFamily }) {
     object,
     update,
     view,
+    end: END,
     camera: {
       target,
-      distance: 780,
+      distance: 730,
       elevation: 3 * RAD,
-      // Near head-on, swinging ±7° over the video's 15 s period.
-      swing: 7 * RAD,
+      // Near head-on, swinging ±5° over 15 s.
+      swing: 5 * RAD,
       period: 15,
       // No floor in the story either: the sheet stands alone.
       at: () => ({ target: storyTarget, floor: 0 }),
@@ -1069,12 +1258,14 @@ export function create({ THREE, tokens, fontFamily }) {
       // The floor is hidden: with no model standing on it, it adds nothing.
       showcaseFloor: 0,
       spinPeriod: 24,
+      // Start the turn from the isometric view's pose, suction flange forward.
+      showcaseSpin: ISO_TURN,
     },
     dispose() {
       textures.forEach((texture) => texture.dispose());
       geometries.forEach((geometry) => geometry.dispose());
       pens.forEach((p) => p.line.geometry.dispose());
-      balloons.forEach((b) => b.leader.geometry.dispose());
+      skin.dispose();
     },
   };
 }

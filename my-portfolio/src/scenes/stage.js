@@ -32,6 +32,7 @@ export const tokens = {
   cut: 0x0891b2, // section faces
   cyan: 0x22d3ee, // construction geometry only
   ink: "#f8fafc",
+  muted: "#94a3b8", // secondary labels on drawing sheets
 };
 
 const loaders = {
