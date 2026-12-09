@@ -7,10 +7,10 @@ export const slides = [
     name: "SolidWorks design",
     href: "/services/solidworks-design",
     caption:
-      "One parametric bracket, rebuilt at three widths from a single driving dimension.",
+      "One parametric dumbbell, rebuilt at 10, 15 and 20 kg from a single driving value: its mass.",
     still: {
       src: "/images/scenes/about-reel-01.webp",
-      alt: "Three slotted brackets, the same model at W = 60, 90 and 120",
+      alt: "Three hex dumbbells in metal greys, the same model at 10, 15 and 20 kg",
     },
   },
   {
