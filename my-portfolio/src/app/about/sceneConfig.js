@@ -17,10 +17,10 @@ export const slides = [
     name: "DFM consultancy",
     href: "/services/dfm-consultancy",
     caption:
-      "A moulded cup in section, beside a written report of wall, draft and corner fixes.",
+      "A smoke alarm top shell in section, beside a written report of wall, draft, corner, rib and boss fixes.",
     still: {
       src: "/images/scenes/about-reel-02.webp",
-      alt: "Finished moulded cup in section beside a DFM report listing wall, draft and corner fixes",
+      alt: "Smoke alarm top shell in light grey plastic, in section, beside a DFM report listing wall, draft, corner, rib and boss fixes",
     },
   },
   {

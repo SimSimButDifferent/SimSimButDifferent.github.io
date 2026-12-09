@@ -65,6 +65,8 @@ export function plastic(THREE, colour, options = {}) {
 // Edge line geometry for a mesh geometry: sharp edges (more than `angle`
 // degrees between faces) plus any crossing curves mergeWithSeams() recorded.
 export function edgeGeometry(THREE, geometry, angle = EDGE_ANGLE) {
+  // A placeholder geometry (filled in later) has no edges yet.
+  if (!geometry.attributes.position) return new THREE.BufferGeometry();
   const edges = new THREE.EdgesGeometry(geometry, angle);
   const seams = geometry.userData.seams;
   if (seams && seams.length) {

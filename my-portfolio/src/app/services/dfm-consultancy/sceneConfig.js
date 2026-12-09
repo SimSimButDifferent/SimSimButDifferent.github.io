@@ -3,7 +3,7 @@
 //   01 intro              showcase: the finished shell turns beside its report
 //   02 How it works       0 -> 10.25     assembly comes apart; the top shell is
 //                                        opened in section; five issues called out
-//   03 What is delivered  10.25 -> 19.5  issues fixed, ice-blue finish, report
+//   03 What is delivered  10.25 -> 19.5  issues fixed, light grey finish, report
 // 01 is a separate animation (no callouts). Moving between 01 and 02 is a
 // quick fade cut: 02 fades in on the assembled alarm at 0, then plays.
 // The story beats are about 10 scene-seconds each, so each plays over `pace`
@@ -18,7 +18,7 @@ export const beats = [
 export const stills = [
   {
     src: "/images/scenes/dfm-consultancy-01.webp",
-    alt: "Smoke alarm top shell in section, ice-blue, beside a DFM report listing five fixes",
+    alt: "Smoke alarm top shell in section, light grey plastic with black edge lines, beside a DFM report listing five fixes",
   },
   {
     src: "/images/scenes/dfm-consultancy-02.webp",

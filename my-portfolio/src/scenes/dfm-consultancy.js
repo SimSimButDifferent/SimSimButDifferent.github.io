@@ -6,15 +6,16 @@
 //
 // Timeline (seconds; the page's panes are set in
 // src/app/services/dfm-consultancy/sceneConfig.js):
-//   0.0   assembled alarm, slate finish
+//   0.0   assembled alarm, raw grey plastic
 //   2.0   exploded into eight parts; labels 3.0 to 5.8
 //   5.6   other parts fade; the top shell turns over and lands open side up
 //   7.5   quarter section opens; five callouts arrive 8.7 to 10.22
 //  10.5   wall 4.0 -> 2.5 mm, draft 0 -> 3 deg, corner sharp -> R3.0,
 //         ribs 3.0 -> 1.5 mm, bosses solid -> cored and gusseted
-//  16.6   finish turns ice-blue; report slides in and ticks its five rows
+//  16.6   the shell takes its light grey finish; report slides in and ticks its five rows
 //  19.5   END: everything settled (the landing loop and About reel pose)
 import { stroke, setSegments } from "./lines";
+import { METAL, metal, plastic, finishAt, edgeInk, withEdges, refreshEdges } from "./finish";
 
 export const END = 19.5;
 
@@ -164,52 +165,48 @@ export function create({ THREE, tokens, fontFamily }) {
   }
 
   // ---- Materials --------------------------------------------------------
-  const skin = new THREE.MeshStandardMaterial({
-    color: tokens.found,
-    roughness: 0.7,
-    metalness: 0.05,
-    side: THREE.DoubleSide,
-  });
+  // Moulded plastic in the house greys, shaded with edges (scenes/finish.js).
+  // The top shell is raw grey while it is reviewed and takes its finished
+  // light grey once the fixes are in; the other parts stay raw (they fade
+  // before the finish). The PCB keeps a green solder mask: the one non-grey
+  // part on the site.
+  const skin = plastic(THREE, METAL.iron);
+  const shellInk = edgeInk(THREE);
+  const SHELL_FINISHED = { roughness: 0.6, metalness: 0, emissiveIntensity: 0.08 };
   const cutFace = new THREE.MeshBasicMaterial({ color: tokens.cut, side: THREE.DoubleSide });
-  const found = new THREE.Color(tokens.found);
-  const render = new THREE.Color(tokens.render);
 
   // The other parts fade as a set when the view moves to the shell.
   const otherMaterials = [];
-  const slate = (colour, roughness = 0.7, metalness = 0.05) => {
-    const material = new THREE.MeshStandardMaterial({
-      color: colour,
-      roughness,
-      metalness,
-      side: THREE.DoubleSide,
-      transparent: true,
-    });
+  const othersInk = edgeInk(THREE, { transparent: true });
+  otherMaterials.push(othersInk);
+  const kept = (material) => {
     otherMaterials.push(material);
     return material;
   };
-  const mBody = slate(tokens.found);
-  const mDark = slate(0x3b4a63);
-  const mBoard = slate(0x1f3d52, 0.55);
-  const mLight = slate(0x8a9ab3, 0.5, 0.2);
-  const mMetal = slate(0xb6c2d4, 0.35, 0.7);
+  const mBody = kept(plastic(THREE, METAL.iron, { transparent: true }));
+  const mDark = kept(plastic(THREE, METAL.black, { transparent: true }));
+  const mBoard = kept(plastic(THREE, 0x2f6a46, { transparent: true, roughness: 0.55 }));
+  const mLight = kept(metal(THREE, METAL.steel, { transparent: true }));
+  const mMetal = kept(metal(THREE, METAL.silver, { transparent: true }));
 
   // ---- Top shell --------------------------------------------------------
   const shell = new THREE.Group();
   body.add(shell);
-  const shellMesh = new THREE.Mesh(new THREE.BufferGeometry(), skin);
+  const shellMesh = withEdges(THREE, new THREE.Mesh(new THREE.BufferGeometry(), skin), shellInk);
   const capMesh = new THREE.Mesh(new THREE.BufferGeometry(), cutFace);
   shell.add(shellMesh, capMesh);
 
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const shellEdges = new Map();
   const ribs = RIB_ANGLES.map((phi) => {
-    const mesh = new THREE.Mesh(unitBox, skin);
+    const mesh = withEdges(THREE, new THREE.Mesh(unitBox, skin), shellInk, { cache: shellEdges });
     mesh.rotation.y = phi - Math.PI / 2; // local x runs radially
     mesh.userData.phi = phi;
     shell.add(mesh);
     return mesh;
   });
   const bosses = BOSS_ANGLES.map((phi) => {
-    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), skin);
+    const mesh = withEdges(THREE, new THREE.Mesh(new THREE.BufferGeometry(), skin), shellInk);
     mesh.userData.phi = phi;
     shell.add(mesh);
     return mesh;
@@ -221,7 +218,7 @@ export function create({ THREE, tokens, fontFamily }) {
   gussetGeometry.translate(0, 0, -0.5);
   const gussets = BOSS_ANGLES.flatMap((phi) =>
     [0, Math.PI].map((turn) => {
-      const mesh = new THREE.Mesh(gussetGeometry, skin);
+      const mesh = withEdges(THREE, new THREE.Mesh(gussetGeometry, skin), shellInk, { cache: shellEdges });
       mesh.rotation.y = phi + turn; // local x runs along the tangent
       mesh.userData = { phi, sign: turn === 0 ? 1 : -1 };
       shell.add(mesh);
@@ -346,6 +343,7 @@ export function create({ THREE, tokens, fontFamily }) {
 
     shellMesh.geometry.dispose();
     shellMesh.geometry = g.build();
+    refreshEdges(THREE, shellMesh);
 
     // Section faces.
     const caps = builder();
@@ -396,6 +394,7 @@ export function create({ THREE, tokens, fontFamily }) {
       bg.revolve([[core, BOSS_H - depth], [0, BOSS_H - depth]]);
       mesh.geometry.dispose();
       mesh.geometry = bg.build();
+      refreshEdges(THREE, mesh);
       mesh.position.set(BOSS_R * Math.sin(phi), wall - 0.1, BOSS_R * Math.cos(phi));
     });
     gussets.forEach((mesh) => {
@@ -423,8 +422,11 @@ export function create({ THREE, tokens, fontFamily }) {
     others.add(group);
     return group;
   };
+  const othersEdges = new Map();
   const add = (group, geometry, material, x = 0, y = 0, z = 0) => {
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = withEdges(THREE, new THREE.Mesh(geometry, material), othersInk, {
+      cache: othersEdges,
+    });
     mesh.position.set(x, y, z);
     group.add(mesh);
     return mesh;
@@ -737,9 +739,7 @@ export function create({ THREE, tokens, fontFamily }) {
     shell.rotation.x = Math.PI * (1 - p.flip);
     shell.position.y = lerp(SHELL_Y + LIFT.shell * p.explode, 0, p.flip);
 
-    skin.color.copy(found).lerp(render, p.finish);
-    skin.roughness = lerp(0.7, 0.32, p.finish);
-    skin.metalness = lerp(0.05, 0.35, p.finish);
+    finishAt(skin, METAL.bright, p.finish, SHELL_FINISHED);
 
     // Exploded-view labels, bottom to top.
     partLabels.forEach((spec, i) => {
