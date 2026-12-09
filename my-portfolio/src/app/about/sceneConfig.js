@@ -40,7 +40,7 @@ export const slides = [
       "A STEP bracket with a missing face, repaired and unfolded to a DXF flat pattern.",
     still: {
       src: "/images/scenes/about-reel-04.webp",
-      alt: "Folded sheet-metal bracket beside its conversion note: missing face patched, units in millimetres",
+      alt: "Folded sheet-metal bracket in silver beside its conversion note: missing face patched, units in millimetres",
     },
   },
   {

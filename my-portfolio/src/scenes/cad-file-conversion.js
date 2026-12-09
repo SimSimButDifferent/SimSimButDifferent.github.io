@@ -9,7 +9,7 @@
 // it: the gates, and the ticks on a pair of conveyor rails under the part.
 //
 // Timeline (seconds, matching the video's beats at 0 / 3.0 / 6.8 / 10.6):
-//   0.0  folded ice-blue bracket, ".SLDPRT"
+//   0.0  folded silver bracket, ".SLDPRT"
 //   2.9  STEP gate sweeps through; behind it the front flange is missing and
 //        outlined in dashed cyan; label becomes ".STEP"
 //   6.8  "Missing face" callout; the flange is patched; "Patched"
@@ -18,6 +18,7 @@
 //        conversion note ticks its two rows
 
 import { stroke, setSegments, setPath } from "./lines";
+import { METAL, metal, edgeInk, edgeGeometry } from "./finish";
 
 // Bracket, in millimetres. x runs along the bracket (the direction of
 // travel), z from the back flange (negative) to the front flange.
@@ -227,25 +228,17 @@ export function create({ THREE, tokens, fontFamily }) {
     return shape;
   }
 
-  // The plates overlap for one thickness at each bend, where their faces
-  // share a plane. They share one material, so those faces shade the same;
-  // the offset keeps the white edge lines in front of the faces they sit on.
-  const skin = new THREE.MeshStandardMaterial({
-    color: tokens.render,
-    roughness: 0.32,
-    metalness: 0.35,
-    // A little self-light, so a flange's outer face does not go black as it
-    // swings down towards the floor during the unfold.
-    emissive: tokens.render,
+  // Zinc-plated sheet, brushed silver, shaded with edges (scenes/finish.js). The plates overlap
+  // for one thickness at each bend, where their faces share a plane. They
+  // share one material, so those faces shade the same; the offset keeps the
+  // edge lines in front of the faces they sit on.
+  const skin = metal(THREE, METAL.silver, {
+    side: THREE.FrontSide,
+    // A little more self-light, so a flange's outer face does not go black
+    // as it swings down towards the floor during the unfold.
     emissiveIntensity: 0.14,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
   });
-  const edgeMaterial = new THREE.LineBasicMaterial({
-    color: tokens.ink,
-    transparent: true,
-  });
+  const edgeMaterial = edgeInk(THREE, { transparent: true });
 
   // Flat-pattern line-work for one plate: white for cut edges and holes.
   // `sides` lists which of the plate's edges are on the outside of the flat
@@ -293,7 +286,7 @@ export function create({ THREE, tokens, fontFamily }) {
               geometry.translate(0, THICKNESS, 0);
             }
             solid.geometry = geometry;
-            edges.geometry = new THREE.EdgesGeometry(geometry, 25);
+            edges.geometry = edgeGeometry(THREE, geometry, 25);
           } else {
             solid.geometry = new THREE.BufferGeometry();
             edges.geometry = new THREE.BufferGeometry();
@@ -745,6 +738,9 @@ export function create({ THREE, tokens, fontFamily }) {
       showcaseElevation: SHOWCASE_ELEVATION,
       showcaseDistance: 300,
       spinPeriod: 24,
+      // The landing still (cad-file-conversion-01) is posed at this angle, so the
+      // still hands over to the canvas without a jump.
+      showcaseSpin: 0.7,
     },
     dispose() {
       textures.forEach((texture) => texture.dispose());

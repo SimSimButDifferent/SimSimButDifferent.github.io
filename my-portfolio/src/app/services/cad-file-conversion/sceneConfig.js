@@ -16,7 +16,7 @@ export const beats = [
 export const stills = [
   {
     src: "/images/scenes/cad-file-conversion-01.webp",
-    alt: "Folded sheet-metal bracket in ice-blue beside its conversion note: missing face patched, units in millimetres",
+    alt: "Folded sheet-metal bracket in silver with black edge lines beside its conversion note: missing face patched, units in millimetres",
   },
   {
     src: "/images/scenes/cad-file-conversion-02.webp",
