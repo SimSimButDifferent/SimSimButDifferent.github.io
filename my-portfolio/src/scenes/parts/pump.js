@@ -17,8 +17,9 @@
 // so the casing's foot stands on y = 0. Builders take THREE as an argument so
 // this file does not pull in a second copy of three.
 
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { METAL, EDGE_INK, metal } from "../finish";
+import { METAL, EDGE_INK, metal, merge, mergeWithSeams, withEdges } from "../finish";
+
+export { mergeWithSeams };
 
 export const PUMP = {
   axisHeight: 132,
@@ -92,120 +93,6 @@ export const PUMP = {
 };
 
 const SEGMENTS = 96;
-
-// mergeGeometries needs every piece to carry the same attributes: all are
-// made non-indexed, with position and normal only.
-function merge(pieces) {
-  return mergeGeometries(
-    pieces.map((g) => {
-      const flat = g.index ? g.toNonIndexed() : g;
-      if (flat.attributes.uv) flat.deleteAttribute("uv");
-      return flat;
-    })
-  );
-}
-
-// Where separate bodies overlap (nozzle through volute, vane into hub) the
-// merged mesh has no vertices along the crossing, so no edge is found there.
-// seamSegments() intersects every pair of pieces triangle by triangle and
-// returns the crossing curves as line segments (flat xyz pairs). Coplanar
-// contacts are skipped; their rims are ordinary edges already.
-function seamSegments(flats) {
-  const EPS = 1e-4;
-  const tris = flats.map((g) => {
-    const pos = g.attributes.position.array;
-    const out = [];
-    for (let i = 0; i < pos.length; i += 9) {
-      const t = pos.slice(i, i + 9);
-      out.push({
-        v: t,
-        min: [Math.min(t[0], t[3], t[6]), Math.min(t[1], t[4], t[7]), Math.min(t[2], t[5], t[8])],
-        max: [Math.max(t[0], t[3], t[6]), Math.max(t[1], t[4], t[7]), Math.max(t[2], t[5], t[8])],
-      });
-    }
-    return out;
-  });
-  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const cross = (a, b) => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const out = [];
-  const pt = (v, i) => [v[3 * i], v[3 * i + 1], v[3 * i + 2]];
-  const intersect = (A, B) => {
-    const a0 = pt(A.v, 0);
-    const a1 = pt(A.v, 1);
-    const a2 = pt(A.v, 2);
-    const n = cross(sub(a1, a0), sub(a2, a0));
-    const len = Math.hypot(...n);
-    if (len < 1e-9) return;
-    n[0] /= len;
-    n[1] /= len;
-    n[2] /= len;
-    const b = [pt(B.v, 0), pt(B.v, 1), pt(B.v, 2)];
-    const d = b.map((q) => dot(n, sub(q, a0)));
-    if (d.every((x) => Math.abs(x) <= EPS)) return;
-    const hits = [];
-    for (let i = 0; i < 3; i++) {
-      const j = (i + 1) % 3;
-      if (Math.abs(d[i]) <= EPS) hits.push(b[i]);
-      else if ((d[i] > EPS && d[j] < -EPS) || (d[i] < -EPS && d[j] > EPS)) {
-        const t = d[i] / (d[i] - d[j]);
-        hits.push([
-          b[i][0] + (b[j][0] - b[i][0]) * t,
-          b[i][1] + (b[j][1] - b[i][1]) * t,
-          b[i][2] + (b[j][2] - b[i][2]) * t,
-        ]);
-      }
-    }
-    if (hits.length !== 2) return;
-    let [p, q] = hits;
-    // Clip the segment to triangle A.
-    const corners = [a0, a1, a2];
-    for (let i = 0; i < 3; i++) {
-      const e0 = corners[i];
-      const e1 = corners[(i + 1) % 3];
-      const inward = cross(n, sub(e1, e0));
-      const sp = dot(inward, sub(p, e0));
-      const sq = dot(inward, sub(q, e0));
-      if (sp < 0 && sq < 0) return;
-      if (sp < 0 || sq < 0) {
-        const t = sp / (sp - sq);
-        const x = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-        if (sp < 0) p = x;
-        else q = x;
-      }
-    }
-    if (Math.hypot(...sub(p, q)) > 1e-3) out.push(...p, ...q);
-  };
-  for (let i = 0; i < tris.length; i++) {
-    for (let j = i + 1; j < tris.length; j++) {
-      tris[i].forEach((A) => {
-        tris[j].forEach((B) => {
-          for (let k = 0; k < 3; k++) {
-            if (A.min[k] > B.max[k] || B.min[k] > A.max[k]) return;
-          }
-          intersect(A, B);
-        });
-      });
-    }
-  }
-  return new Float32Array(out);
-}
-
-// merge() for parts that overlap: also records where they cross.
-function mergeWithSeams(pieces) {
-  const flats = pieces.map((g) => {
-    const flat = g.index ? g.toNonIndexed() : g;
-    if (flat.attributes.uv) flat.deleteAttribute("uv");
-    return flat;
-  });
-  const merged = mergeGeometries(flats);
-  merged.userData.seams = seamSegments(flats);
-  return merged;
-}
 
 // Turned part about the x axis, from a profile of (r, x) runs. One lathe per
 // straight run so corners stay sharp. LatheGeometry turns about y; rotating
@@ -638,34 +525,20 @@ export const PUMP_PARTS = ["casing", "nut", "impeller", "seal", "cover", "bolts"
 export function pumpAssembly(THREE, geometries, material, edgeMaterial) {
   const H = PUMP.axisHeight;
   const edgeCache = new Map();
-  const withEdges = (mesh) => {
-    if (!edgeMaterial) return mesh;
-    if (!edgeCache.has(mesh.geometry)) {
-      const edges = new THREE.EdgesGeometry(mesh.geometry, 30);
-      const seams = mesh.geometry.userData.seams;
-      if (seams && seams.length) {
-        const joined = new Float32Array(edges.attributes.position.array.length + seams.length);
-        joined.set(edges.attributes.position.array);
-        joined.set(seams, edges.attributes.position.array.length);
-        edges.setAttribute("position", new THREE.BufferAttribute(joined, 3));
-      }
-      edgeCache.set(mesh.geometry, edges);
-    }
-    mesh.add(new THREE.LineSegments(edgeCache.get(mesh.geometry), edgeMaterial));
-    return mesh;
-  };
+  const edged = (mesh) =>
+    edgeMaterial ? withEdges(THREE, mesh, edgeMaterial, { cache: edgeCache }) : mesh;
   const pick = (name) =>
     material.isMaterial ? material : material[name];
   const parts = {};
   ["casing", "impeller", "nut", "seal", "cover", "shaft"].forEach((name) => {
-    const mesh = withEdges(new THREE.Mesh(geometries[name], pick(name)));
+    const mesh = edged(new THREE.Mesh(geometries[name], pick(name)));
     mesh.position.y = H;
     parts[name] = mesh;
   });
   const bolts = new THREE.Group();
   bolts.position.y = H;
   boltCentres().forEach(([y, z], i) => {
-    const bolt = withEdges(new THREE.Mesh(geometries.bolt, pick("bolts")));
+    const bolt = edged(new THREE.Mesh(geometries.bolt, pick("bolts")));
     bolt.position.set(0, y, z);
     // Turn each head a little differently, as real bolts sit.
     bolt.rotation.x = ((i * 17) % 60) * (Math.PI / 180);
