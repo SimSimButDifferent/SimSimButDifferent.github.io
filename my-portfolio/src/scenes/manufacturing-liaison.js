@@ -4,15 +4,15 @@
 // A dotted globe with one cyan arc from the UK to Thailand. A drawing card
 // (Rev A) travels out to the factory, a query (Q1) comes back, the drawing is
 // revised (cloud, Rev B) and sent again. Then the camera moves in on the
-// factory end: a turned sample arrives in slate, is checked three times,
-// turns ice-blue, and an inspection report arrives. The Vietnam branch lights
+// factory end: a turned sample arrives in raw iron, is checked three times,
+// takes its machined finish, and an inspection report arrives. The Vietnam branch lights
 // last. Every value is a function of t, so the scene runs backwards too.
 //
 // Timeline (seconds, beats at 0 / 3.0 / 6.8 / 10.6, end 12.5):
 //   0.2  arc draws UK -> Thailand; 1.4 Rev A card travels; 2.8 Thailand lit
 //   3.2  Q1 returns to the UK; 4.4 revision cloud, Rev A -> Rev B; 5.6 out
-//   6.8  camera drops and moves in a little; 7.4 slate sample; 8.0 / 8.8 / 9.6 checks land
-//  10.6  sample ice-blue; 11.0 report arrives; 10.8 Vietnam branch draws
+//   6.8  camera drops and moves in a little; 7.4 raw sample; 8.0 / 8.8 / 9.6 checks land
+//  10.6  sample finished; 11.0 report arrives; 10.8 Vietnam branch draws
 //
 // Landing loop (showcase): the globe rocks rather than turns, so the arc never
 // goes behind it, and pulses run both ways along the arcs. The inspection
@@ -20,6 +20,7 @@
 
 import { stroke, setPath } from "./lines";
 import { LAND } from "./parts/land";
+import { METAL, metal, finishAt, edgeInk, withEdges } from "./finish";
 
 const R = 40; // globe radius
 const CENTRE_Y = R + 6;
@@ -115,7 +116,7 @@ export function create({ THREE, tokens, fontFamily }) {
   );
   globe.add(gridLines);
 
-  // Land as dots. Slate while the story runs, ice-blue once delivered.
+  // Land as dots. Slate while the story runs, lit once delivered.
   const dotPositions = new Float32Array((LAND.length / 2) * 3);
   for (let i = 0; i < LAND.length; i += 2) {
     const v = toVec({ lat: LAND[i] / 10, lon: LAND[i + 1] / 10 }, R * 1.006);
@@ -126,14 +127,16 @@ export function create({ THREE, tokens, fontFamily }) {
     "position",
     new THREE.BufferAttribute(dotPositions, 3),
   );
+  // Map dots, not a model: slate while the story runs, lit pale blue once
+  // the sample is delivered.
+  const dotIdle = new THREE.Color(0x5f6f8a);
+  const dotLit = new THREE.Color(0xa9d9ee);
   const dotMaterial = new THREE.PointsMaterial({
-    color: tokens.found,
+    color: dotIdle,
     size: 1.25,
     sizeAttenuation: true,
   });
   globe.add(new THREE.Points(dotGeometry, dotMaterial));
-  const found = new THREE.Color(tokens.found);
-  const render = new THREE.Color(tokens.render);
 
   // ---- Text and card textures --------------------------------------------
   const canvasTexture = (key, width, height, paint) => {
@@ -442,12 +445,10 @@ export function create({ THREE, tokens, fontFamily }) {
   sample.scale.setScalar(0.62);
   sample.rotation.set(0.35, 0, -0.18);
   object.add(sample);
-  const skin = new THREE.MeshStandardMaterial({
-    color: tokens.found,
-    roughness: 0.7,
-    metalness: 0.05,
-    transparent: true,
-  });
+  // Raw cast iron as it arrives; machined bright, shaded with edges, once it
+  // passes (scenes/finish.js).
+  const skin = metal(THREE, METAL.iron, { transparent: true, side: THREE.FrontSide });
+  const sampleInk = edgeInk(THREE, { transparent: true });
   const v2 = (r, y) => new THREE.Vector2(r, y);
   const bush = new THREE.Mesh(
     new THREE.LatheGeometry(
@@ -464,8 +465,9 @@ export function create({ THREE, tokens, fontFamily }) {
     ),
     skin,
   );
+  withEdges(THREE, bush, sampleInk);
   sample.add(bush);
-  const sampleFade = inStory(sample, [skin]);
+  const sampleFade = inStory(sample, [skin, sampleInk]);
   const ticks = [
     [17, 2.5, 0],
     [11, 18, 0],
@@ -534,9 +536,7 @@ export function create({ THREE, tokens, fontFamily }) {
     sampleFade.base = sampleIn;
     sample.position.y = lerp(6, 14, sampleIn);
     const finish = easeInOut(ramp(t, 10.6, 11.4));
-    skin.color.copy(found).lerp(render, finish);
-    skin.roughness = lerp(0.7, 0.32, finish);
-    skin.metalness = lerp(0.05, 0.35, finish);
+    finishAt(skin, METAL.bright, finish);
     ticks.forEach(({ sprite: s, fade }, i) => {
       const at = 8.0 + i * 0.8;
       const pop = easeOut(ramp(t, at, at + 0.3));
@@ -545,8 +545,8 @@ export function create({ THREE, tokens, fontFamily }) {
       s.scale.set(size, size, 1);
     });
 
-    // Globe dots follow the sample: slate to ice-blue.
-    dotMaterial.color.copy(found).lerp(render, finish);
+    // Globe dots light with the sample: a status, not a finish.
+    dotMaterial.color.copy(dotIdle).lerp(dotLit, finish);
 
     // Report.
     const reportIn = easeOut(ramp(t, 11.0, 11.6));

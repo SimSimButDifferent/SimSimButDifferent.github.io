@@ -21,7 +21,7 @@ export const stills = [
   },
   {
     src: "/images/scenes/manufacturing-liaison-03.webp",
-    alt: "Turned sample with three checks beside the inspection report, route lit to Thailand and Vietnam",
+    alt: "Turned sample, machined silver with black edge lines and three checks, beside the inspection report, route lit to Thailand and Vietnam",
   },
 ];
 
