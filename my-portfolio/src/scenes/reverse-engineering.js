@@ -142,48 +142,68 @@ export function create({ THREE, tokens, fontFamily }) {
   const extras = [];
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+  const PUMP_IRON = 0x7b8088;
+  const PUMP_SILVER = 0xc9ced4;
+  const EDGE_INK = 0x0b0d10; // near-black edge lines
+
   // ---- The physical pump (slate) -----------------------------------------
   // Cut away above the scan plane: fragments higher than uScanY (world) are
   // discarded. Double-sided, so the cut shows the pump's inside.
   const scanUniform = { value: 1e6 };
   const slateSkin = new THREE.MeshStandardMaterial({
-    color: tokens.found,
-    roughness: 0.7,
-    metalness: 0.05,
+    // Cast iron: dark, matt grey.
+    color: PUMP_IRON,
+    roughness: 0.75,
+    metalness: 0.1,
     side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
-  slateSkin.onBeforeCompile = (shader) => {
-    shader.uniforms.uScanY = scanUniform;
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying float vScanY;")
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvScanY = (modelMatrix * vec4(transformed, 1.0)).y;"
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nuniform float uScanY;\nvarying float vScanY;"
-      )
-      .replace("void main() {", "void main() {\n  if (vScanY > uScanY) discard;");
+  // The scan cut applies to the faces and to their edge lines alike.
+  const cutAtScan = (material, key) => {
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.uScanY = scanUniform;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying float vScanY;")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvScanY = (modelMatrix * vec4(transformed, 1.0)).y;"
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nuniform float uScanY;\nvarying float vScanY;"
+        )
+        .replace("void main() {", "void main() {\n  if (vScanY > uScanY) discard;");
+    };
+    material.customProgramCacheKey = () => key;
   };
-  slateSkin.customProgramCacheKey = () => "reverse-engineering-scan";
-  const found = pumpAssembly(THREE, geometries, slateSkin);
+  cutAtScan(slateSkin, "reverse-engineering-scan");
+  const slateEdges = new THREE.LineBasicMaterial({ color: EDGE_INK });
+  cutAtScan(slateEdges, "reverse-engineering-scan-edges");
+  const found = pumpAssembly(THREE, geometries, slateSkin, slateEdges);
   const slate = found.group;
   pump.add(slate);
 
   // ---- The model (ice-blue) ----------------------------------------------
   const blueSkin = new THREE.MeshStandardMaterial({
-    color: tokens.render,
-    roughness: 0.32,
-    metalness: 0.35,
-    // A little self-light, so faces turned from the key light stay blue.
-    emissive: tokens.render,
-    emissiveIntensity: 0.12,
+    // Machined stainless / aluminium: light brushed silver. No environment
+    // map in the stage, so metalness stays low or it renders black.
+    color: PUMP_SILVER,
+    roughness: 0.38,
+    metalness: 0.3,
+    // A little self-light, so faces turned from the key light stay light.
+    emissive: PUMP_SILVER,
+    emissiveIntensity: 0.1,
     transparent: true,
     side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
-  const model = pumpAssembly(THREE, geometries, blueSkin);
+  const blueEdges = new THREE.LineBasicMaterial({ color: EDGE_INK, transparent: true });
+  const model = pumpAssembly(THREE, geometries, blueSkin, blueEdges);
   const blue = model.group;
   pump.add(blue);
 
@@ -660,6 +680,7 @@ export function create({ THREE, tokens, fontFamily }) {
     const solid = showcaseOn ? 1 : p.finish;
     blue.visible = solid > 0.001;
     blueSkin.opacity = solid;
+    blueEdges.opacity = solid;
     blueSkin.depthWrite = solid > 0.99;
     blueSkin.transparent = solid < 0.999;
     PUMP_PARTS.forEach((name) => {

@@ -28,6 +28,7 @@ Sole trader consultancy site for Simeon Campbell: DFM and 3D CAD consultancy (So
 
 ## Design system
 - `DESIGN_SYSTEM.md` (produced by the style-auditor agent from the homepage/contact page) is the source of truth for palette, type, spacing, motion, and components. Every page shares this chassis.
+- 3D models follow the "3D model finish" rule in `DESIGN_SYSTEM.md` §0: shaded with edges (near-black lines on sharp edges), cool greys / silvers that read as metal, cyan for construction geometry only. No coplanar faces; use `mergeWithSeams()` for overlapping bodies.
 - Within that chassis, each service page has its own signature visual element grounded in what the service actually involves — never a generic template with only copy swapped between pages. See the service-page skill's "Design intent" section.
 
 ## Workflow

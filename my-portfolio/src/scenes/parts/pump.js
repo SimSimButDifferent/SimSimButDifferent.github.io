@@ -104,6 +104,108 @@ function merge(pieces) {
   );
 }
 
+// Where separate bodies overlap (nozzle through volute, vane into hub) the
+// merged mesh has no vertices along the crossing, so no edge is found there.
+// seamSegments() intersects every pair of pieces triangle by triangle and
+// returns the crossing curves as line segments (flat xyz pairs). Coplanar
+// contacts are skipped; their rims are ordinary edges already.
+function seamSegments(flats) {
+  const EPS = 1e-4;
+  const tris = flats.map((g) => {
+    const pos = g.attributes.position.array;
+    const out = [];
+    for (let i = 0; i < pos.length; i += 9) {
+      const t = pos.slice(i, i + 9);
+      out.push({
+        v: t,
+        min: [Math.min(t[0], t[3], t[6]), Math.min(t[1], t[4], t[7]), Math.min(t[2], t[5], t[8])],
+        max: [Math.max(t[0], t[3], t[6]), Math.max(t[1], t[4], t[7]), Math.max(t[2], t[5], t[8])],
+      });
+    }
+    return out;
+  });
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const out = [];
+  const pt = (v, i) => [v[3 * i], v[3 * i + 1], v[3 * i + 2]];
+  const intersect = (A, B) => {
+    const a0 = pt(A.v, 0);
+    const a1 = pt(A.v, 1);
+    const a2 = pt(A.v, 2);
+    const n = cross(sub(a1, a0), sub(a2, a0));
+    const len = Math.hypot(...n);
+    if (len < 1e-9) return;
+    n[0] /= len;
+    n[1] /= len;
+    n[2] /= len;
+    const b = [pt(B.v, 0), pt(B.v, 1), pt(B.v, 2)];
+    const d = b.map((q) => dot(n, sub(q, a0)));
+    if (d.every((x) => Math.abs(x) <= EPS)) return;
+    const hits = [];
+    for (let i = 0; i < 3; i++) {
+      const j = (i + 1) % 3;
+      if (Math.abs(d[i]) <= EPS) hits.push(b[i]);
+      else if ((d[i] > EPS && d[j] < -EPS) || (d[i] < -EPS && d[j] > EPS)) {
+        const t = d[i] / (d[i] - d[j]);
+        hits.push([
+          b[i][0] + (b[j][0] - b[i][0]) * t,
+          b[i][1] + (b[j][1] - b[i][1]) * t,
+          b[i][2] + (b[j][2] - b[i][2]) * t,
+        ]);
+      }
+    }
+    if (hits.length !== 2) return;
+    let [p, q] = hits;
+    // Clip the segment to triangle A.
+    const corners = [a0, a1, a2];
+    for (let i = 0; i < 3; i++) {
+      const e0 = corners[i];
+      const e1 = corners[(i + 1) % 3];
+      const inward = cross(n, sub(e1, e0));
+      const sp = dot(inward, sub(p, e0));
+      const sq = dot(inward, sub(q, e0));
+      if (sp < 0 && sq < 0) return;
+      if (sp < 0 || sq < 0) {
+        const t = sp / (sp - sq);
+        const x = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+        if (sp < 0) p = x;
+        else q = x;
+      }
+    }
+    if (Math.hypot(...sub(p, q)) > 1e-3) out.push(...p, ...q);
+  };
+  for (let i = 0; i < tris.length; i++) {
+    for (let j = i + 1; j < tris.length; j++) {
+      tris[i].forEach((A) => {
+        tris[j].forEach((B) => {
+          for (let k = 0; k < 3; k++) {
+            if (A.min[k] > B.max[k] || B.min[k] > A.max[k]) return;
+          }
+          intersect(A, B);
+        });
+      });
+    }
+  }
+  return new Float32Array(out);
+}
+
+// merge() for parts that overlap: also records where they cross.
+function mergeWithSeams(pieces) {
+  const flats = pieces.map((g) => {
+    const flat = g.index ? g.toNonIndexed() : g;
+    if (flat.attributes.uv) flat.deleteAttribute("uv");
+    return flat;
+  });
+  const merged = mergeGeometries(flats);
+  merged.userData.seams = seamSegments(flats);
+  return merged;
+}
+
 // Turned part about the x axis, from a profile of (r, x) runs. One lathe per
 // straight run so corners stay sharp. LatheGeometry turns about y; rotating
 // by -90° about z maps its y onto x.
@@ -250,7 +352,7 @@ export function pumpCasingGeometry(THREE) {
       [[P.voluteInner + 2, w], [P.suctionNozzle + 4, w]],
       [[P.suctionNozzle + 4, w], [P.suctionNozzle, w + 4]],
       [[P.suctionNozzle, w + 4], [P.suctionNozzle, flangeBack]],
-      [[P.suctionBore, P.suctionFace], [P.suctionBore, w - 8]],
+      [[P.suctionBore, flangeBack], [P.suctionBore, w - 8]], // flange plate carries the bore wall beyond flangeBack
       [[P.suctionBore, w - 8], [P.voluteInner + 2, w - 8]],
     ])
   );
@@ -267,7 +369,7 @@ export function pumpCasingGeometry(THREE) {
     [
       new THREE.Vector2(0, 40),
       new THREE.Vector2(P.dischargeBore, 40),
-      new THREE.Vector2(P.dischargeBore, P.dischargeFace),
+      new THREE.Vector2(P.dischargeBore, dischargeBack), // the flange plate carries the bore wall from here
     ],
     SEGMENTS
   ).toNonIndexed();
@@ -295,7 +397,7 @@ export function pumpCasingGeometry(THREE) {
   parts.push(box(40, H + footTop, 34, 0, (-H + footTop) / 2, 0));
   parts.push(box(64, 12, 170, 0, -H + 6, 0));
 
-  return merge(parts);
+  return mergeWithSeams(parts);
 }
 
 // Impeller: hub, back shroud and six backward-curved vanes. The vanes are
@@ -371,7 +473,7 @@ export function pumpImpellerGeometry(THREE) {
     flipped.computeVertexNormals();
     parts.push(flipped);
   }
-  return merge(parts);
+  return mergeWithSeams(parts);
 }
 
 function stripUv(g) {
@@ -453,7 +555,7 @@ export function pumpSealGeometry(THREE) {
       [r + 0.4, P.chamberBottom + P.gap],
     ])
   );
-  return merge([rotating, seat]);
+  return mergeWithSeams([rotating, seat]);
 }
 
 // One bolt, head towards -x, on the axis; place it at its hole.
@@ -469,7 +571,7 @@ export function pumpBoltGeometry(THREE) {
     .toNonIndexed()
     .rotateZ(-Math.PI / 2)
     .translate((P.boltTip + P.coverFlangeBack) / 2, 0, 0);
-  return merge([head, shank]);
+  return mergeWithSeams([head, shank]);
 }
 
 // Bolt hole centres in the cover's plane, as (y, z) about the axis.
@@ -501,20 +603,40 @@ export const PUMP_PARTS = ["casing", "nut", "impeller", "seal", "cover", "bolts"
 // The assembled pump, foot on y = 0. Each part sits at its assembled place
 // with position.x = 0, so an explode only has to move position.x.
 // material: one material, or { part: material } per part name.
-export function pumpAssembly(THREE, geometries, material) {
+// edgeMaterial (optional): a line material; sharp edges (> 30 degrees between
+// faces) are drawn as child lines of each mesh, as SolidWorks "shaded with
+// edges" does. Give the face material a polygonOffset so lines sit clear of it.
+export function pumpAssembly(THREE, geometries, material, edgeMaterial) {
   const H = PUMP.axisHeight;
+  const edgeCache = new Map();
+  const withEdges = (mesh) => {
+    if (!edgeMaterial) return mesh;
+    if (!edgeCache.has(mesh.geometry)) {
+      const edges = new THREE.EdgesGeometry(mesh.geometry, 30);
+      const seams = mesh.geometry.userData.seams;
+      if (seams && seams.length) {
+        const joined = new Float32Array(edges.attributes.position.array.length + seams.length);
+        joined.set(edges.attributes.position.array);
+        joined.set(seams, edges.attributes.position.array.length);
+        edges.setAttribute("position", new THREE.BufferAttribute(joined, 3));
+      }
+      edgeCache.set(mesh.geometry, edges);
+    }
+    mesh.add(new THREE.LineSegments(edgeCache.get(mesh.geometry), edgeMaterial));
+    return mesh;
+  };
   const pick = (name) =>
     material.isMaterial ? material : material[name];
   const parts = {};
   ["casing", "impeller", "nut", "seal", "cover", "shaft"].forEach((name) => {
-    const mesh = new THREE.Mesh(geometries[name], pick(name));
+    const mesh = withEdges(new THREE.Mesh(geometries[name], pick(name)));
     mesh.position.y = H;
     parts[name] = mesh;
   });
   const bolts = new THREE.Group();
   bolts.position.y = H;
   boltCentres().forEach(([y, z], i) => {
-    const bolt = new THREE.Mesh(geometries.bolt, pick("bolts"));
+    const bolt = withEdges(new THREE.Mesh(geometries.bolt, pick("bolts")));
     bolt.position.set(0, y, z);
     // Turn each head a little differently, as real bolts sit.
     bolt.rotation.x = ((i * 17) % 60) * (Math.PI / 180);
