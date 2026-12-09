@@ -250,7 +250,7 @@ export function pumpCasingGeometry(THREE) {
       [[P.voluteInner + 2, w], [P.suctionNozzle + 4, w]],
       [[P.suctionNozzle + 4, w], [P.suctionNozzle, w + 4]],
       [[P.suctionNozzle, w + 4], [P.suctionNozzle, flangeBack]],
-      [[P.suctionBore, P.suctionFace], [P.suctionBore, w - 8]],
+      [[P.suctionBore, flangeBack], [P.suctionBore, w - 8]], // flange plate carries the bore wall beyond flangeBack
       [[P.suctionBore, w - 8], [P.voluteInner + 2, w - 8]],
     ])
   );
@@ -267,7 +267,7 @@ export function pumpCasingGeometry(THREE) {
     [
       new THREE.Vector2(0, 40),
       new THREE.Vector2(P.dischargeBore, 40),
-      new THREE.Vector2(P.dischargeBore, P.dischargeFace),
+      new THREE.Vector2(P.dischargeBore, dischargeBack), // the flange plate carries the bore wall from here
     ],
     SEGMENTS
   ).toNonIndexed();

@@ -142,14 +142,18 @@ export function create({ THREE, tokens, fontFamily }) {
   const extras = [];
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+  const PUMP_IRON = 0x7b8088;
+  const PUMP_SILVER = 0xc9ced4;
+
   // ---- The physical pump (slate) -----------------------------------------
   // Cut away above the scan plane: fragments higher than uScanY (world) are
   // discarded. Double-sided, so the cut shows the pump's inside.
   const scanUniform = { value: 1e6 };
   const slateSkin = new THREE.MeshStandardMaterial({
-    color: tokens.found,
-    roughness: 0.7,
-    metalness: 0.05,
+    // Cast iron: dark, matt grey.
+    color: PUMP_IRON,
+    roughness: 0.75,
+    metalness: 0.1,
     side: THREE.DoubleSide,
   });
   slateSkin.onBeforeCompile = (shader) => {
@@ -174,12 +178,14 @@ export function create({ THREE, tokens, fontFamily }) {
 
   // ---- The model (ice-blue) ----------------------------------------------
   const blueSkin = new THREE.MeshStandardMaterial({
-    color: tokens.render,
-    roughness: 0.32,
-    metalness: 0.35,
-    // A little self-light, so faces turned from the key light stay blue.
-    emissive: tokens.render,
-    emissiveIntensity: 0.12,
+    // Machined stainless / aluminium: light brushed silver. No environment
+    // map in the stage, so metalness stays low or it renders black.
+    color: PUMP_SILVER,
+    roughness: 0.38,
+    metalness: 0.3,
+    // A little self-light, so faces turned from the key light stay light.
+    emissive: PUMP_SILVER,
+    emissiveIntensity: 0.1,
     transparent: true,
     side: THREE.DoubleSide,
   });
