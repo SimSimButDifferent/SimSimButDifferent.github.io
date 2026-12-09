@@ -29,6 +29,7 @@ import {
   PUMP_PARTS,
   boltCentres,
   pumpAssembly,
+  pumpMaterials,
   PUMP_FINISH,
   pumpGeometries,
 } from "./parts/pump";
@@ -144,7 +145,6 @@ export function create({ THREE, tokens, fontFamily }) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
   const PUMP_IRON = PUMP_FINISH.iron;
-  const PUMP_SILVER = PUMP_FINISH.silver;
   const EDGE_INK = PUMP_FINISH.edge;
 
   // ---- The physical pump (slate) -----------------------------------------
@@ -187,24 +187,13 @@ export function create({ THREE, tokens, fontFamily }) {
   const slate = found.group;
   pump.add(slate);
 
-  // ---- The model (ice-blue) ----------------------------------------------
-  const blueSkin = new THREE.MeshStandardMaterial({
-    // Machined stainless / aluminium: light brushed silver. No environment
-    // map in the stage, so metalness stays low or it renders black.
-    color: PUMP_SILVER,
-    roughness: 0.38,
-    metalness: 0.3,
-    // A little self-light, so faces turned from the key light stay light.
-    emissive: PUMP_SILVER,
-    emissiveIntensity: 0.1,
-    transparent: true,
-    side: THREE.DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-  });
+  // ---- The model (metal greys) -------------------------------------------
+  // Shaded with edges, one metal grade per part (PUMP_FINISH.parts), the
+  // same materials the construction drawings sheet uses. Transparent so the
+  // model can fade in over the line-work.
+  const blueSkins = pumpMaterials(THREE, { transparent: true });
   const blueEdges = new THREE.LineBasicMaterial({ color: EDGE_INK, transparent: true });
-  const model = pumpAssembly(THREE, geometries, blueSkin, blueEdges);
+  const model = pumpAssembly(THREE, geometries, blueSkins, blueEdges);
   const blue = model.group;
   pump.add(blue);
 
@@ -680,10 +669,12 @@ export function create({ THREE, tokens, fontFamily }) {
     // The model and its explosion.
     const solid = showcaseOn ? 1 : p.finish;
     blue.visible = solid > 0.001;
-    blueSkin.opacity = solid;
+    Object.values(blueSkins).forEach((skin) => {
+      skin.opacity = solid;
+      skin.depthWrite = solid > 0.99;
+      skin.transparent = solid < 0.999;
+    });
     blueEdges.opacity = solid;
-    blueSkin.depthWrite = solid > 0.99;
-    blueSkin.transparent = solid < 0.999;
     PUMP_PARTS.forEach((name) => {
       model.parts[name].position.x = EXPLODE[name].x * p.explode[name];
     });
