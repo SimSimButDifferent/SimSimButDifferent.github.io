@@ -30,7 +30,7 @@
 //  11.3  bill of materials builds, then the tolerance row and title block
 
 import { stroke, setSegments } from "./lines";
-import { PUMP, pumpGeometries, pumpAssembly, voluteRadius } from "./parts/pump";
+import { PUMP, PUMP_FINISH, pumpGeometries, pumpAssembly, voluteRadius } from "./parts/pump";
 import { hatchLines } from "@/lib/hatch.mjs";
 
 const RAD = Math.PI / 180;
@@ -215,17 +215,23 @@ export function create({ THREE, tokens, fontFamily }) {
   let ink = 1;
 
   // ---- Pump ---------------------------------------------------------------
+  // Brushed silver, shaded with edges (see DESIGN_SYSTEM.md, "3D model
+  // finish"). Low metalness: the stage has no environment map.
   const skin = new THREE.MeshStandardMaterial({
-    color: tokens.render,
-    roughness: 0.32,
-    metalness: 0.35,
-    // A little self-light, so faces turned from the key light stay blue.
-    emissive: tokens.render,
-    emissiveIntensity: 0.12,
+    color: PUMP_FINISH.silver,
+    roughness: 0.38,
+    metalness: 0.3,
+    // A little self-light, so faces turned from the key light stay light.
+    emissive: PUMP_FINISH.silver,
+    emissiveIntensity: 0.1,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
+  const edgeInk = new THREE.LineBasicMaterial({ color: PUMP_FINISH.edge });
   const pumpParts = pumpGeometries(THREE);
   Object.values(pumpParts).forEach((g) => geometries.push(g));
-  const { group: assembly } = pumpAssembly(THREE, pumpParts, skin);
+  const { group: assembly } = pumpAssembly(THREE, pumpParts, skin, edgeInk);
   // Centre the assembly on the pivot, so it turns about its own middle.
   const bounds = new THREE.Box3().setFromObject(assembly);
   const middle = bounds.getCenter(new THREE.Vector3());
@@ -1266,6 +1272,7 @@ export function create({ THREE, tokens, fontFamily }) {
       geometries.forEach((geometry) => geometry.dispose());
       pens.forEach((p) => p.line.geometry.dispose());
       skin.dispose();
+      edgeInk.dispose();
     },
   };
 }

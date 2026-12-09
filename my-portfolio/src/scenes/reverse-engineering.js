@@ -29,6 +29,7 @@ import {
   PUMP_PARTS,
   boltCentres,
   pumpAssembly,
+  PUMP_FINISH,
   pumpGeometries,
 } from "./parts/pump";
 
@@ -142,9 +143,9 @@ export function create({ THREE, tokens, fontFamily }) {
   const extras = [];
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-  const PUMP_IRON = 0x7b8088;
-  const PUMP_SILVER = 0xc9ced4;
-  const EDGE_INK = 0x0b0d10; // near-black edge lines
+  const PUMP_IRON = PUMP_FINISH.iron;
+  const PUMP_SILVER = PUMP_FINISH.silver;
+  const EDGE_INK = PUMP_FINISH.edge;
 
   // ---- The physical pump (slate) -----------------------------------------
   // Cut away above the scan plane: fragments higher than uScanY (world) are

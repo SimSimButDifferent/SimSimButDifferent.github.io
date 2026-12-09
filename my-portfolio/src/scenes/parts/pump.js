@@ -596,6 +596,10 @@ export function pumpGeometries(THREE) {
   };
 }
 
+// Finish shared by every scene that shows the pump: cast-iron grey for the
+// physical part, brushed silver for the finished model, near-black edge lines.
+export const PUMP_FINISH = { iron: 0x7b8088, silver: 0xc9ced4, edge: 0x0b0d10 };
+
 // Part names in assembly order along the axis, suction end first. `bolts`
 // is a group of eight meshes; the rest are single meshes.
 export const PUMP_PARTS = ["casing", "nut", "impeller", "seal", "cover", "bolts", "shaft"];
