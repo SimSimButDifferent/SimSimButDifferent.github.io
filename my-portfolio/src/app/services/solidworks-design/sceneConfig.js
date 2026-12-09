@@ -2,7 +2,7 @@
 // src/scenes/solidworks-design.js):
 //   01 intro              showcase: the family of three dumbbells turns
 //   02 How it works       0.3 -> 6.8   Sketch1, Revolve1, Cut-Extrude1 (hex
-//                                      flats), Fillet1, Knurl1; mass 10 kg
+//                                      flats), Chamfer1, Knurl1; mass 10 kg
 //   03 What is delivered  6.8 -> 12.5  the mass drives 10, 15 and 20 kg;
 //                                      metal finish
 // 01 is a separate animation (no construction lines). Moving between 01 and
@@ -16,11 +16,11 @@ export const beats = [
 export const stills = [
   {
     src: "/images/scenes/solidworks-design-01.webp",
-    alt: "Three hex dumbbells in metal greys with black edge lines, the same model at 10, 15 and 20 kg",
+    alt: "Three hex dumbbells, black heads on steel handles, with black edge lines, the same model at 10, 15 and 20 kg",
   },
   {
     src: "/images/scenes/solidworks-design-02.webp",
-    alt: "Hex dumbbell with a knurled handle, labelled 10 kg, beside its feature list: Sketch1, Revolve1, Cut-Extrude1, Fillet1, Knurl1",
+    alt: "Hex dumbbell with a knurled handle, labelled 10 kg, beside its feature list: Sketch1, Revolve1, Cut-Extrude1, Chamfer1, Knurl1",
   },
   {
     src: "/images/scenes/solidworks-design-03.webp",
@@ -29,4 +29,4 @@ export const stills = [
 ];
 
 export const label =
-  "Animated parametric model of a hex dumbbell: the finished family of three turning, then a half profile revolved, cut to hexagonal heads, filleted and knurled, then one driving value, the mass, rebuilding it at 10, 15 and 20 kg";
+  "Animated parametric model of a hex dumbbell: the finished family of three turning, then a half profile revolved, cut to hexagonal heads, chamfered and knurled, then one driving value, the mass, rebuilding it at 10, 15 and 20 kg";

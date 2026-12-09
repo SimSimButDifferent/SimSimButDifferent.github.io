@@ -4,7 +4,7 @@
 //
 //   handle: Ø32 x 130, knurled over the middle 90
 //   collars: Ø44 x 12 each side, 1.5 chamfer on the handle side
-//   heads: hexagonal, across flats F, length 0.75 F, 5 fillet on the outer end
+//   heads: hexagonal, across flats F, length 0.75 F, 4 x 45° chamfer both ends
 //
 // Driving value: the mass, in kg. The bar (handle and collars) is fixed, so
 // each head carries half of what is left, and its size follows:
@@ -14,11 +14,11 @@
 //   F = cbrt(head mass / (steel density x 0.75 x sqrt(3) / 2))
 //
 // With steel at 7.85 g/cm³ that gives F ≈ 96, 111 and 123 at 10, 15 and
-// 20 kg (the fillet and the handle running into the heads are ignored).
+// 20 kg (the chamfers and the handle running into the heads are ignored).
 //
 // Builders take THREE as an argument so this file does not pull in a second
-// copy of three. Geometry is rebuilt from (mass, sweep, cut, fillet), so the
-// scene can play the revolve, the hex cut and the fillet as features.
+// copy of three. Geometry is rebuilt from (mass, sweep, cut, chamfer), so the
+// scene can play the revolve, the hex cut and the chamfer as features.
 
 export const DUMBBELL = {
   handleR: 16,
@@ -28,7 +28,7 @@ export const DUMBBELL = {
   collarEnd: 77, // collars x = 65 to 77; heads start at 77
   chamfer: 1.5,
   lengthRatio: 0.75, // head length / across flats
-  fillet: 5,
+  chamfer: 4,
   steel: 7.85e-6, // kg per mm³
 };
 
@@ -201,33 +201,34 @@ const hexRadius = (F, cut) => (a) => {
   return corner + (flat - corner) * cut;
 };
 
-// Right-hand head. cut: 0 round (as revolved) to 1 hexagonal. fillet: radius
-// on the outer end's edge, 0 for a sharp edge.
-export function headGeometry(THREE, mass, { sweep = 1, cut = 1, fillet = D.fillet } = {}) {
+// Right-hand head. cut: 0 round (as revolved) to 1 hexagonal. chamfer: 45°
+// chamfer size on both ends' edges, 0 for sharp edges.
+export function headGeometry(THREE, mass, { sweep = 1, cut = 1, chamfer = D.chamfer } = {}) {
   const { F, end } = headFor(mass);
   const x0 = D.collarEnd;
   const radius = hexRadius(F, cut);
   const sides = cut > 0 ? 6 : 1;
   const base = cut > 0 ? Math.PI / 3 : 0; // hex sides run between corners at 60° + k·60°
   const a = F / 2;
+  const c = chamfer > 0.05 ? chamfer : 0;
+  // Faces shrink by the chamfer, measured across the flats.
+  const faceScale = (a - c) / a;
   const positions = [];
   sideAngles(sides, base, sweep).forEach((angles) => {
-    const body = [{ x: x0, s: 1 }];
-    let capScale = 1;
-    if (fillet > 0.05) {
-      body.push({ x: end - fillet, s: 1 });
-      for (let i = 1; i <= 4; i++) {
-        const phi = (i / 4) * (Math.PI / 2);
-        const inset = fillet * (1 - Math.cos(phi));
-        body.push({ x: end - fillet + fillet * Math.sin(phi), s: (a - inset) / a });
-      }
-      capScale = (a - fillet) / a;
-    } else {
-      body.push({ x: end, s: 1 });
-    }
+    const body = c
+      ? [
+          { x: x0, s: faceScale },
+          { x: x0 + c, s: 1 },
+          { x: end - c, s: 1 },
+          { x: end, s: faceScale },
+        ]
+      : [
+          { x: x0, s: 1 },
+          { x: end, s: 1 },
+        ];
     strip(positions, body, angles, radius);
-    face(positions, end, angles, (t) => radius(t) * capScale, round(0));
-    face(positions, x0, angles, radius, round(D.collarR));
+    face(positions, end, angles, (t) => radius(t) * faceScale, round(0));
+    face(positions, x0, angles, (t) => radius(t) * faceScale, round(D.collarR));
   });
   return toGeometry(THREE, positions);
 }

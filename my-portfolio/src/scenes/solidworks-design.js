@@ -12,12 +12,13 @@
 //        driving value "10 kg" arrives
 //   3.0  view tilts to three-quarter; Revolve1 sweeps the profile round the
 //        axis; Cut-Extrude1 cuts the hex flats and the part settles onto one;
-//        Fillet1 rounds the head ends; Knurl1 wraps the handle
+//        Chamfer1 bevels the head ends; Knurl1 wraps the handle
 //   6.8  a copy slides back and the mass counts 10 -> 15; again 15 -> 20
 //  10.6  the three take their metal finish, front to back
 //
 // Finish (DESIGN_SYSTEM.md §0): raw cast iron while being modelled, then
-// heads satin, collars bright, handle dark steel, all shaded with edges.
+// heads black powder coat, collars bright, handle dark steel, all shaded
+// with edges.
 
 import {
   DUMBBELL,
@@ -52,7 +53,7 @@ const FEATURES = [
   ["Sketch1", 0.5],
   ["Revolve1", 3.6],
   ["Cut-Extrude1", 4.9],
-  ["Fillet1", 5.6],
+  ["Chamfer1", 5.6],
   ["Knurl1", 6.1],
 ];
 
@@ -66,7 +67,7 @@ export function paramsAt(t) {
     sweep: easeInOut(ramp(t, 3.4, 4.3)),
     cutSketch: ramp(t, 4.5, 4.8) * (1 - ramp(t, 5.1, 5.4)),
     cut: easeInOut(ramp(t, 4.8, 5.4)),
-    fillet: easeInOut(ramp(t, 5.6, 6.0)) * DUMBBELL.fillet,
+    chamfer: easeInOut(ramp(t, 5.6, 6.0)) * DUMBBELL.chamfer,
     knurl: ramp(t, 6.1, 6.5),
     list: 1 - ramp(t, 6.8, 7.2),
     family: easeInOut(ramp(t, 6.8, 7.6)),
@@ -198,7 +199,7 @@ export function create({ THREE, tokens, fontFamily }) {
       collar: metal(THREE, METAL.iron, { transparent: true, ...offset }),
       handle: metal(THREE, METAL.iron, { transparent: true, ...offset }),
     };
-    const grades = { head: METAL.satin, collar: METAL.bright, handle: METAL.dark };
+    const grades = { head: METAL.coated, collar: METAL.bright, handle: METAL.dark };
     const ink = edgeInk(THREE, { transparent: true });
     const knurlInk = edgeInk(THREE, { transparent: true });
 
@@ -253,12 +254,12 @@ export function create({ THREE, tokens, fontFamily }) {
     return {
       group,
       value,
-      set({ mass, sweep, cut, fillet, knurl: knurlOn, alpha, finish, z, sink, tag }) {
+      set({ mass, sweep, cut, chamfer, knurl: knurlOn, alpha, finish, z, sink, tag }) {
         const sweepKey = sweep.toFixed(3);
         handle.build(sweepKey, () => handleGeometry(THREE, sweep));
         collar.build(sweepKey, () => collarGeometry(THREE, sweep));
-        const key = [mass.toFixed(2), sweepKey, cut.toFixed(3), fillet.toFixed(2)].join();
-        head.build(key, () => headGeometry(THREE, mass, { sweep, cut, fillet }));
+        const key = [mass.toFixed(2), sweepKey, cut.toFixed(3), chamfer.toFixed(2)].join();
+        head.build(key, () => headGeometry(THREE, mass, { sweep, cut, chamfer }));
 
         const size = headFor(mass);
         // Round heads stand on their corners' circle; the cut drops the part
@@ -412,7 +413,7 @@ export function create({ THREE, tokens, fontFamily }) {
         mass: state.mass,
         sweep: i === 0 ? p.sweep : 1,
         cut: i === 0 ? p.cut : 1,
-        fillet: i === 0 ? p.fillet : DUMBBELL.fillet,
+        chamfer: i === 0 ? p.chamfer : DUMBBELL.chamfer,
         knurl: i === 0 ? p.knurl : 1,
         alpha: state.on,
         finish: p.finish[i],

@@ -18,6 +18,7 @@ export const METAL = {
   steel: 0x878d95, // seals, bushes, mid-tone hardware
   dark: 0x6b7179, // ground steel: shafts, pins, studs, bolts
   black: 0x4f545b, // black oxide: nuts, small fasteners
+  coated: 0x24272c, // black powder coat: dumbbell heads
   iron: 0x7b8088, // raw cast iron: a physical part before it is modelled
 };
 
