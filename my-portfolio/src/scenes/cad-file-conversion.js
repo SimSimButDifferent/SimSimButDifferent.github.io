@@ -92,7 +92,8 @@ export function paramsAt(t) {
     missingFrom: clamp(stepGate, -HALF, HALF),
     missing: ramp(t, 3.45, 3.6) * (1 - ramp(t, 9.0, 9.5)),
     patched: patch >= 1, // the dashed outline turns solid
-    edges: lerp(0.3, 0.85, ramp(t, 3.5, 4.5)),
+    // Edge lines firm up as the part passes the STEP gate.
+    edges: lerp(0.6, 1, ramp(t, 3.5, 4.5)),
     extension: t < STEP_AT ? ".SLDPRT" : t < DXF_AT ? ".STEP" : ".DXF",
     // The label dips out and back as it changes.
     extensionOn:
@@ -124,7 +125,7 @@ const SHOWCASE = {
   missingFrom: HALF,
   missing: 0,
   patched: true,
-  edges: 0.45,
+  edges: 1,
   extension: ".STEP",
   extensionOn: 0,
   callout: 0,
@@ -203,10 +204,11 @@ export function create({ THREE, tokens, fontFamily }) {
 
   // Plate from x = -HALF to `end`, s = 0 to `length`. A hole wholly inside
   // is cut out; a hole the cut passes through becomes a notch in the edge.
-  function plateShape(end, length, holes) {
+  // inset trims both s ends (the base, while folded: see `bendInset`).
+  function plateShape(end, length, holes, inset = 0) {
     const shape = new THREE.Shape();
-    shape.moveTo(-HALF, 0);
-    shape.lineTo(end, 0);
+    shape.moveTo(-HALF, inset);
+    shape.lineTo(end, inset);
     holes
       .filter((hole) => Math.abs(end - hole.x) < hole.r - 0.05)
       .sort((a, b) => a.s - b.s)
@@ -215,8 +217,8 @@ export function create({ THREE, tokens, fontFamily }) {
         shape.lineTo(end, hole.s - hole.r * Math.sin(angle));
         shape.absarc(hole.x, hole.s, hole.r, -angle, angle, true);
       });
-    shape.lineTo(end, length);
-    shape.lineTo(-HALF, length);
+    shape.lineTo(end, length - inset);
+    shape.lineTo(-HALF, length - inset);
     shape.closePath();
     holes
       .filter((hole) => end - hole.x >= hole.r - 0.05)
@@ -265,16 +267,16 @@ export function create({ THREE, tokens, fontFamily }) {
     return {
       group,
       lay,
-      set({ end, outlineFrom }) {
+      set({ end, outlineFrom, inset = 0 }) {
         const hasSolid = end > -HALF + 0.05;
-        const solidKey = hasSolid ? end.toFixed(3) : "none";
+        const solidKey = hasSolid ? `${end.toFixed(3)}:${inset.toFixed(3)}` : "none";
         if (solidKey !== builtSolid) {
           builtSolid = solidKey;
           solid.geometry.dispose();
           edges.geometry.dispose();
           if (hasSolid) {
             const geometry = new THREE.ExtrudeGeometry(
-              plateShape(end, length, holes),
+              plateShape(end, length, holes, inset),
               { depth: THICKNESS, bevelEnabled: false, curveSegments: 12 }
             );
             // Shape (x, s), extruded along +z, laid flat with the thickness
@@ -654,7 +656,12 @@ export function create({ THREE, tokens, fontFamily }) {
     back.group.rotation.x = fold;
     front.group.rotation.x = -fold;
 
-    base.set({ end: p.solidEnd, outlineFrom: p.outlineFrom });
+    // Folded, each flange stands on the end of the base, one thickness
+    // deep. The base stops at the flanges' inside faces then, so the
+    // outside of each bend is one face (no line a thickness up it) and the
+    // inside corner is a real edge of the base. Flat, the base runs to the
+    // bend lines.
+    base.set({ end: p.solidEnd, outlineFrom: p.outlineFrom, inset: THICKNESS * p.fold });
     back.set({ end: p.solidEnd, outlineFrom: p.outlineFrom });
     front.set({
       end: Math.min(p.flangeEnd, p.solidEnd),
