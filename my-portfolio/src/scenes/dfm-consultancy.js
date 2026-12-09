@@ -6,15 +6,16 @@
 //
 // Timeline (seconds; the page's panes are set in
 // src/app/services/dfm-consultancy/sceneConfig.js):
-//   0.0   assembled alarm, slate finish
+//   0.0   assembled alarm, raw grey plastic
 //   2.0   exploded into eight parts; labels 3.0 to 5.8
 //   5.6   other parts fade; the top shell turns over and lands open side up
 //   7.5   quarter section opens; five callouts arrive 8.7 to 10.22
 //  10.5   wall 4.0 -> 2.5 mm, draft 0 -> 3 deg, corner sharp -> R3.0,
 //         ribs 3.0 -> 1.5 mm, bosses solid -> cored and gusseted
-//  16.6   finish turns ice-blue; report slides in and ticks its five rows
+//  16.6   the shell takes its light grey finish; report slides in and ticks its five rows
 //  19.5   END: everything settled (the landing loop and About reel pose)
 import { stroke, setSegments } from "./lines";
+import { METAL, metal, plastic, finishAt, edgeInk, withEdges, refreshEdges } from "./finish";
 
 export const END = 19.5;
 
@@ -164,52 +165,52 @@ export function create({ THREE, tokens, fontFamily }) {
   }
 
   // ---- Materials --------------------------------------------------------
-  const skin = new THREE.MeshStandardMaterial({
-    color: tokens.found,
-    roughness: 0.7,
-    metalness: 0.05,
-    side: THREE.DoubleSide,
-  });
+  // Moulded plastic in the house greys, shaded with edges (scenes/finish.js).
+  // The top shell is raw grey while it is reviewed and takes its finished
+  // light grey once the fixes are in; the other parts stay raw (they fade
+  // before the finish). The PCB keeps a green solder mask: the one non-grey
+  // part on the site.
+  const skin = plastic(THREE, METAL.iron);
+  const shellInk = edgeInk(THREE);
+  const SHELL_FINISHED = { roughness: 0.6, metalness: 0, emissiveIntensity: 0.08 };
   const cutFace = new THREE.MeshBasicMaterial({ color: tokens.cut, side: THREE.DoubleSide });
-  const found = new THREE.Color(tokens.found);
-  const render = new THREE.Color(tokens.render);
 
   // The other parts fade as a set when the view moves to the shell.
   const otherMaterials = [];
-  const slate = (colour, roughness = 0.7, metalness = 0.05) => {
-    const material = new THREE.MeshStandardMaterial({
-      color: colour,
-      roughness,
-      metalness,
-      side: THREE.DoubleSide,
-      transparent: true,
-    });
+  const othersInk = edgeInk(THREE, { transparent: true });
+  otherMaterials.push(othersInk);
+  const kept = (material) => {
     otherMaterials.push(material);
     return material;
   };
-  const mBody = slate(tokens.found);
-  const mDark = slate(0x3b4a63);
-  const mBoard = slate(0x1f3d52, 0.55);
-  const mLight = slate(0x8a9ab3, 0.5, 0.2);
-  const mMetal = slate(0xb6c2d4, 0.35, 0.7);
+  const mBody = kept(plastic(THREE, METAL.iron, { transparent: true }));
+  const mDark = kept(plastic(THREE, METAL.black, { transparent: true }));
+  const mBoard = kept(plastic(THREE, 0x2f6a46, { transparent: true, roughness: 0.55 }));
+  const mLight = kept(metal(THREE, METAL.steel, { transparent: true }));
+  const mMetal = kept(metal(THREE, METAL.silver, { transparent: true }));
 
   // ---- Top shell --------------------------------------------------------
   const shell = new THREE.Group();
   body.add(shell);
-  const shellMesh = new THREE.Mesh(new THREE.BufferGeometry(), skin);
+  const shellMesh = withEdges(THREE, new THREE.Mesh(new THREE.BufferGeometry(), skin), shellInk);
   const capMesh = new THREE.Mesh(new THREE.BufferGeometry(), cutFace);
-  shell.add(shellMesh, capMesh);
+  // Where ribs, bosses and gussets meet the floor, wall and sounder ring.
+  // They are separate meshes pushed into the shell, so neither mesh has an
+  // edge along the join; the lines are worked out here instead.
+  const joins = new THREE.LineSegments(new THREE.BufferGeometry(), shellInk);
+  shell.add(shellMesh, capMesh, joins);
 
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const shellEdges = new Map();
   const ribs = RIB_ANGLES.map((phi) => {
-    const mesh = new THREE.Mesh(unitBox, skin);
+    const mesh = withEdges(THREE, new THREE.Mesh(unitBox, skin), shellInk, { cache: shellEdges });
     mesh.rotation.y = phi - Math.PI / 2; // local x runs radially
     mesh.userData.phi = phi;
     shell.add(mesh);
     return mesh;
   });
   const bosses = BOSS_ANGLES.map((phi) => {
-    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), skin);
+    const mesh = withEdges(THREE, new THREE.Mesh(new THREE.BufferGeometry(), skin), shellInk);
     mesh.userData.phi = phi;
     shell.add(mesh);
     return mesh;
@@ -221,7 +222,7 @@ export function create({ THREE, tokens, fontFamily }) {
   gussetGeometry.translate(0, 0, -0.5);
   const gussets = BOSS_ANGLES.flatMap((phi) =>
     [0, Math.PI].map((turn) => {
-      const mesh = new THREE.Mesh(gussetGeometry, skin);
+      const mesh = withEdges(THREE, new THREE.Mesh(gussetGeometry, skin), shellInk, { cache: shellEdges });
       mesh.rotation.y = phi + turn; // local x runs along the tangent
       mesh.userData = { phi, sign: turn === 0 ? 1 : -1 };
       shell.add(mesh);
@@ -346,6 +347,7 @@ export function create({ THREE, tokens, fontFamily }) {
 
     shellMesh.geometry.dispose();
     shellMesh.geometry = g.build();
+    refreshEdges(THREE, shellMesh);
 
     // Section faces.
     const caps = builder();
@@ -374,7 +376,15 @@ export function create({ THREE, tokens, fontFamily }) {
     capMesh.visible = p.open > 0.001;
 
     // Ribs: ring to wall. The rib on the section's centreline is cut away.
-    const ribEnd = inner(wall + RIB_H / 2) + 0.6;
+    // The end runs into the wall at the rib's full height: the wall leans
+    // out with the draft, so a shorter rib leaves a gap at the top.
+    const ribTop = wall + RIB_H - 0.1;
+    const wallFoot = filletPts[0];
+    const wallAt = (y) =>
+      y <= wallFoot[1]
+        ? wallFoot[0]
+        : lerp(wallFoot[0], inner(VENT_Y1), (y - wallFoot[1]) / (VENT_Y1 - wallFoot[1]));
+    const ribEnd = wallAt(ribTop) + 0.6;
     const ribStart = RING_R2 - 0.3;
     ribs.forEach((mesh) => {
       const phi = mesh.userData.phi;
@@ -396,6 +406,7 @@ export function create({ THREE, tokens, fontFamily }) {
       bg.revolve([[core, BOSS_H - depth], [0, BOSS_H - depth]]);
       mesh.geometry.dispose();
       mesh.geometry = bg.build();
+      refreshEdges(THREE, mesh);
       mesh.position.set(BOSS_R * Math.sin(phi), wall - 0.1, BOSS_R * Math.cos(phi));
     });
     gussets.forEach((mesh) => {
@@ -411,6 +422,80 @@ export function create({ THREE, tokens, fontFamily }) {
       mesh.visible = p.boss > 0.01;
     });
 
+    // ---- Join lines ------------------------------------------------------
+    const seg = [];
+    const push = (a, b) => seg.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    const polyline = (pts) => {
+      for (let i = 1; i < pts.length; i++) push(pts[i - 1], pts[i]);
+    };
+    // A point at radius r on a surface of revolution, on the plane of a rib
+    // side offset s from the rib's centreline at angle phi.
+    // Lines lie on two surfaces at once, so they are lifted a hair off both
+    // (up off the floor, in off the wall, out off the rib) to win the depth
+    // test from every side.
+    const PROUD = 0.08;
+    const onSide = (r0, y0, phi, s0) => {
+      // Off the sounder ring outwards; off the wall and fillet inwards.
+      const r = r0 <= RING_R2 + 0.01 ? r0 + PROUD : r0 - PROUD;
+      const y = y0 + PROUD;
+      const s = s0 + Math.sign(s0) * PROUD;
+      const along = Math.sqrt(Math.max(r * r - s * s, 0));
+      return V(along * Math.sin(phi) + s * Math.cos(phi), y, along * Math.cos(phi) - s * Math.sin(phi));
+    };
+    // Floor, fillet and wall as one profile from the ring outwards, up to y.
+    const footPath = (to) => {
+      const pts = [[RING_R2, wall], [floorEnd, wall]];
+      if (corner > 0.01) pts.push(...filletPts.slice().reverse().slice(1));
+      pts.push([wallAt(to), to]);
+      return pts;
+    };
+    ribs.forEach((mesh) => {
+      if (!mesh.visible) return;
+      const phi = mesh.userData.phi;
+      for (const side of [-1, 1]) {
+        const s = (side * p.rib) / 2;
+        polyline(footPath(ribTop).map(([r, y]) => onSide(r, y, phi, s)));
+        push(onSide(RING_R2, wall, phi, s), onSide(RING_R2, ribTop, phi, s));
+      }
+      const half = p.rib / 2;
+      push(onSide(RING_R2, ribTop, phi, -half), onSide(RING_R2, ribTop, phi, half));
+      push(onSide(wallAt(ribTop), ribTop, phi, -half), onSide(wallAt(ribTop), ribTop, phi, half));
+    });
+    // Bosses on the floor.
+    bosses.forEach((mesh) => {
+      const c = mesh.position;
+      const ring = [];
+      for (let i = 0; i <= 32; i++) {
+        const a = (i / 32) * TAU;
+        ring.push(V(c.x + (BOSS_OR + PROUD) * Math.cos(a), wall + PROUD, c.z + (BOSS_OR + PROUD) * Math.sin(a)));
+      }
+      polyline(ring);
+    });
+    // Gussets: on the floor from the boss outwards, and up the boss. Worked
+    // out in the gusset's own frame (before its scale), then placed.
+    if (p.boss > 0.01) {
+      const k = Math.max(p.boss, 0.0001);
+      const zHalf = 0.75; // world half-thickness (depth 1 x scale 1.5)
+      const xIn = (Math.sqrt(BOSS_OR ** 2 - zHalf ** 2) - BOSS_OR * 0.85) / k;
+      const yFloor = 0.1 / k;
+      const xEnd = 6.5 * (1 - yFloor / 13);
+      const yUp = 13 * (1 - xIn / 6.5);
+      gussets.forEach((mesh) => {
+        mesh.updateMatrix();
+        const at = (x, y, z) =>
+          V(x, y, z + Math.sign(z) * (PROUD / 1.5)).applyMatrix4(mesh.matrix).add(V(0, PROUD, 0));
+        for (const z of [-0.5, 0.5]) {
+          push(at(xIn, yFloor, z), at(xEnd, yFloor, z));
+          push(at(xIn, yFloor, z), at(xIn, yUp, z));
+        }
+        push(at(xEnd, yFloor, -0.5), at(xEnd, yFloor, 0.5));
+        push(at(xIn, yUp, -0.5), at(xIn, yUp, 0.5));
+      });
+    }
+    joins.geometry.dispose();
+    joins.geometry = new THREE.BufferGeometry();
+    joins.geometry.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
+
     return { outer, inner };
   }
 
@@ -423,8 +508,11 @@ export function create({ THREE, tokens, fontFamily }) {
     others.add(group);
     return group;
   };
+  const othersEdges = new Map();
   const add = (group, geometry, material, x = 0, y = 0, z = 0) => {
-    const mesh = new THREE.Mesh(geometry, material);
+    const mesh = withEdges(THREE, new THREE.Mesh(geometry, material), othersInk, {
+      cache: othersEdges,
+    });
     mesh.position.set(x, y, z);
     group.add(mesh);
     return mesh;
@@ -737,9 +825,7 @@ export function create({ THREE, tokens, fontFamily }) {
     shell.rotation.x = Math.PI * (1 - p.flip);
     shell.position.y = lerp(SHELL_Y + LIFT.shell * p.explode, 0, p.flip);
 
-    skin.color.copy(found).lerp(render, p.finish);
-    skin.roughness = lerp(0.7, 0.32, p.finish);
-    skin.metalness = lerp(0.05, 0.35, p.finish);
+    finishAt(skin, METAL.bright, p.finish, SHELL_FINISHED);
 
     // Exploded-view labels, bottom to top.
     partLabels.forEach((spec, i) => {

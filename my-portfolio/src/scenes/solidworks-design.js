@@ -1,34 +1,46 @@
-// SolidWorks design scroll scene: a sketch becomes a slotted bracket through
-// named features, then one driving dimension (W) rebuilds it into a family of
-// three. Mirrors the SolidWorks design service video: same part, same
-// labels, same values. Every value is a function of t, so the scene can be
-// scrubbed in either direction.
+// SolidWorks design scroll scene: a dumbbell built feature by feature, then
+// one driving value, its mass, rebuilds it into a family of three. Every
+// value is a function of t, so the scene can be scrubbed in either direction.
 //
-// Timeline (seconds, matching the video's beats at 0 / 3.0 / 6.8 / 10.6):
-//   0.0  top-down on the sketch plane; profile draws, W = 60
-//   3.0  view tilts to three-quarter; extrude, cut and fillet build while
-//        the feature list ticks on
-//   6.8  a copy slides back and W counts 60 -> 90; again for 90 -> 120
-//  10.6  the three brackets turn ice-blue, front to back
+// The part is a generic hex dumbbell (src/scenes/parts/dumbbell.js). The
+// driving value is the mass in kg: the bar is fixed, and the heads' across-
+// flats size and length follow from the mass left for them (the maths is at
+// the top of dumbbell.js). So stepping 10 -> 15 -> 20 kg grows the heads.
+//
+// Timeline (seconds; panes in src/app/services/solidworks-design/sceneConfig.js):
+//   0.0  top-down on the sketch plane; the half profile draws (Sketch1), the
+//        driving value "10 kg" arrives
+//   3.0  view tilts to three-quarter; Revolve1 sweeps the profile round the
+//        axis; Cut-Extrude1 cuts the hex flats and the part settles onto one;
+//        Chamfer1 bevels the head ends; Knurl1 wraps the handle
+//   6.8  a copy slides back and the mass counts 10 -> 15; again 15 -> 20
+//  10.6  the three take their metal finish, front to back
+//
+// Finish (DESIGN_SYSTEM.md §0): raw cast iron while being modelled, then
+// heads black powder coat, collars bright, handle dark steel, all shaded
+// with edges.
 
 import {
-  BRACKET,
-  cutPaths as bracketCuts,
-  outlineShape as bracketOutline,
-} from "./parts/bracket";
+  DUMBBELL,
+  headFor,
+  handleGeometry,
+  collarGeometry,
+  headGeometry,
+  knurlGeometry,
+  profilePoints,
+} from "./parts/dumbbell";
+import { METAL, metal, finishAt, edgeInk, edgeGeometry } from "./finish";
 
-// Bracket, in millimetres (src/scenes/parts/bracket.js). The left end is
-// fixed; W grows to the right.
-const { depth: DEPTH, thickness: THICKNESS, fillet: FILLET } = BRACKET;
-const PITCH = 70; // row spacing, front to back
-const SINK = 0.4; // a copy sits this far down while it slides out of its parent
-const WIDTHS = [60, 90, 120];
-const LEFT = -WIDTHS[2] / 2; // left ends line up; the family is centred on 0
+const MASSES = [10, 15, 20];
+const PITCH = 180; // row spacing, front to back, mm
+const SINK = 0.6; // a copy sits this far down while it slides out of its parent
+const FIRST = headFor(MASSES[0]);
+const SKETCH_Y = FIRST.corner; // axis height while the heads are still round
 
-// World units per millimetre. With the camera distances below, this keeps
-// the family large in frame and the floor's fade inside the canvas.
-const SCALE = 0.7;
+// World units per millimetre.
+const SCALE = 0.3;
 const RAD = Math.PI / 180;
+export const END = 12.5;
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const ramp = (t, a, b) => clamp01((t - a) / (b - a));
@@ -39,47 +51,42 @@ const lerp = (a, b, x) => a + (b - a) * x;
 // Feature list: name and the time it ticks on.
 const FEATURES = [
   ["Sketch1", 0.5],
-  ["Boss-Extrude1", 3.6],
-  ["Cut-Extrude1", 5.2],
-  ["Fillet1", 5.9],
+  ["Revolve1", 3.6],
+  ["Cut-Extrude1", 4.9],
+  ["Chamfer1", 5.6],
+  ["Knurl1", 6.1],
 ];
 
 export function paramsAt(t) {
   const second = easeInOut(ramp(t, 7.5, 8.5));
   const third = easeInOut(ramp(t, 9.0, 10.0));
   return {
-    // Corner rectangle: first corner placed at 0.5, dragged to the opposite
-    // corner by 1.5. 0 to 1 along the diagonal.
-    profile: easeInOut(ramp(t, 0.5, 1.5)),
-    dimension: easeOut(ramp(t, 1.5, 2.0)),
+    profile: easeInOut(ramp(t, 0.5, 1.6)),
+    tag: easeOut(ramp(t, 1.7, 2.2)),
     tilt: easeInOut(ramp(t, 3.0, 4.0)),
-    extrude: easeOut(ramp(t, 3.4, 4.0)),
-    solid: ramp(t, 3.7, 4.1),
-    cutSketch: ramp(t, 4.6, 5.0) * (1 - ramp(t, 5.3, 5.6)),
-    cut: easeInOut(ramp(t, 5.0, 5.5)),
-    fillet: easeInOut(ramp(t, 5.8, 6.5)) * FILLET,
-    // The video clears the list from 6.3; here it holds to the end of the
-    // "How it works" pane (6.8) and clears as the family starts to form.
+    sweep: easeInOut(ramp(t, 3.4, 4.3)),
+    cutSketch: ramp(t, 4.5, 4.8) * (1 - ramp(t, 5.1, 5.4)),
+    cut: easeInOut(ramp(t, 4.8, 5.4)),
+    chamfer: easeInOut(ramp(t, 5.6, 6.0)) * DUMBBELL.chamfer,
+    knurl: ramp(t, 6.1, 6.5),
     list: 1 - ramp(t, 6.8, 7.2),
-    family: easeInOut(ramp(t, 6.8, 7.6)), // view widens from one part to three
-    brackets: [
-      { on: 1, z: PITCH, width: 60, sink: 0 },
+    family: easeInOut(ramp(t, 6.8, 7.6)),
+    bells: [
+      { on: 1, z: PITCH, mass: 10, sink: 0 },
       {
         on: ramp(t, 6.8, 6.95),
         z: lerp(PITCH, 0, easeInOut(ramp(t, 6.8, 7.5))),
-        width: lerp(60, 90, second),
+        mass: lerp(10, 15, second),
         sink: SINK * (1 - ramp(t, 7.3, 7.5)),
       },
       {
         on: ramp(t, 8.5, 8.65),
         z: lerp(0, -PITCH, easeInOut(ramp(t, 8.5, 9.0))),
-        width: lerp(90, 120, third),
+        mass: lerp(15, 20, third),
         sink: SINK * (1 - ramp(t, 8.85, 9.0)),
       },
     ],
-    finish: [0, 1, 2].map((i) =>
-      easeInOut(ramp(t, 10.6 + i * 0.25, 11.2 + i * 0.25))
-    ),
+    finish: [0, 1, 2].map((i) => easeInOut(ramp(t, 10.6 + i * 0.25, 11.2 + i * 0.25))),
   };
 }
 
@@ -87,13 +94,13 @@ export function paramsAt(t) {
 // tilts to three-quarter, then widens to take in the family.
 function storyCamera(THREE, t) {
   const p = paramsAt(t);
-  const first = new THREE.Vector3((LEFT + 30) * SCALE, 2, PITCH * SCALE);
-  const family = new THREE.Vector3(-6, 2, 8);
+  const first = new THREE.Vector3(0, SKETCH_Y * SCALE, (PITCH - 8) * SCALE);
+  const family = new THREE.Vector3(0, 12, 4);
   return {
     elevation: lerp(80, 27, p.tilt) * RAD,
     azimuth: lerp(0, 35, p.tilt) * RAD,
     target: first.lerp(family, p.family),
-    distance: lerp(235, 280, p.family),
+    distance: lerp(215, 330, p.family),
     // Top-down, the floor would fill the canvas; the sketch plane is the
     // surface there. The floor arrives as the view tilts.
     floor: p.tilt,
@@ -101,15 +108,16 @@ function storyCamera(THREE, t) {
 }
 
 export function create({ THREE, tokens, fontFamily }) {
-  // object: everything. body: the brackets and their dimensions, which turn
+  // object: everything. body: the dumbbells and their values, which turn
   // together in the showcase. The feature list stays on object.
   const object = new THREE.Group();
   object.scale.setScalar(SCALE);
   const body = new THREE.Group();
   object.add(body);
   const textures = new Map();
+  const disposables = [];
 
-  // Construction lines faded as a set in the showcase (see dfm-consultancy).
+  // Construction lines faded as a set in the showcase.
   const annotated = [];
   let annotationFade = 1;
   const annotate = (node, materials) => {
@@ -128,11 +136,7 @@ export function create({ THREE, tokens, fontFamily }) {
   };
 
   const cyanLine = () =>
-    new THREE.LineBasicMaterial({
-      color: tokens.cyan,
-      transparent: true,
-      depthTest: false,
-    });
+    new THREE.LineBasicMaterial({ color: tokens.cyan, transparent: true, depthTest: false });
 
   // A sprite compiled without a map ignores one assigned later unless the
   // material is flagged for recompilation.
@@ -162,13 +166,16 @@ export function create({ THREE, tokens, fontFamily }) {
       ctx.fillText(text, 8, 50);
     });
 
-  // Dimension value on a navy plate, so it reads over the part and the floor.
+  // Driving value on a navy plate, so it reads over the part and the floor.
   const valueTexture = (text) =>
     cached(`value-${text}`, 256, 96, (ctx) => {
       ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
       ctx.beginPath();
       ctx.roundRect(4, 8, 248, 80, 14);
       ctx.fill();
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.7)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
       ctx.font = `400 40px ${fontFamily}`;
       ctx.textBaseline = "middle";
       ctx.textAlign = "center";
@@ -176,139 +183,124 @@ export function create({ THREE, tokens, fontFamily }) {
       ctx.fillText(text, 128, 50);
     });
 
-  // ---- Bracket geometry -------------------------------------------------
-  // Shapes are drawn in (x, s) and laid flat, so s runs towards the back.
-  const half = DEPTH / 2;
+  // ---- Shared geometry ----------------------------------------------------
+  const knurl = knurlGeometry(THREE);
+  disposables.push(knurl);
 
-  const outlineShape = (width, fillet) => bracketOutline(THREE, width, fillet);
-  const cutPaths = (width) => bracketCuts(THREE, width);
-
-  const flat = (geometry) => geometry.rotateX(-Math.PI / 2);
-  const extrude = (shapes, depth) =>
-    flat(
-      new THREE.ExtrudeGeometry(shapes, {
-        depth,
-        bevelEnabled: false,
-        curveSegments: 10,
-      })
-    );
-
-  const found = new THREE.Color(tokens.found);
-  const render = new THREE.Color(tokens.render);
-
-  // A copy starts inside the bracket it is copied from, so for a moment
-  // their faces coincide and would flicker (z-fighting). Each later copy is
-  // pushed a step further back in depth, so the earlier bracket always wins,
-  // and it sits a fraction lower while it slides out (see `sink`).
-  function makeBracket(_, index) {
+  // ---- One dumbbell -------------------------------------------------------
+  // A copy starts inside the dumbbell it is copied from, so for a moment their
+  // faces coincide; each later copy is offset further in depth and sinks a
+  // fraction while it slides out, so the earlier one always wins.
+  function makeBell(_, index) {
     const group = new THREE.Group();
-    const skin = new THREE.MeshStandardMaterial({
-      color: tokens.found,
-      roughness: 0.7,
-      metalness: 0.05,
-      transparent: true,
-      polygonOffset: true,
-      polygonOffsetFactor: index * 2,
-      polygonOffsetUnits: index * 2,
-    });
-    const solid = new THREE.Mesh(new THREE.BufferGeometry(), skin);
-    // Material still filling the holes while the cut runs down through it.
-    const plug = new THREE.Mesh(new THREE.BufferGeometry(), skin);
-    const edges = new THREE.LineSegments(
-      new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ color: tokens.ink, transparent: true })
-    );
-    group.add(solid, plug, edges);
+    const offset = { polygonOffsetFactor: 1 + index * 2, polygonOffsetUnits: 1 + index * 2 };
+    const skins = {
+      head: metal(THREE, METAL.iron, { transparent: true, ...offset }),
+      collar: metal(THREE, METAL.iron, { transparent: true, ...offset }),
+      handle: metal(THREE, METAL.iron, { transparent: true, ...offset }),
+    };
+    const grades = { head: METAL.coated, collar: METAL.bright, handle: METAL.dark };
+    const ink = edgeInk(THREE, { transparent: true });
+    const knurlInk = edgeInk(THREE, { transparent: true });
 
-    // Driving dimension: extension lines, dimension line with arrowheads,
-    // and the live value.
-    const dimension = new THREE.LineSegments(
-      new THREE.BufferGeometry(),
-      cyanLine()
-    );
+    // Each part: right-hand mesh and, for collar and head, a left-hand one
+    // turned 180° about the vertical (the section is symmetric).
+    const part = (name, mirrored) => {
+      const meshes = [new THREE.Mesh(new THREE.BufferGeometry(), skins[name])];
+      if (mirrored) {
+        const left = new THREE.Mesh(meshes[0].geometry, skins[name]);
+        left.rotation.y = Math.PI;
+        meshes.push(left);
+      }
+      meshes.forEach((mesh) => {
+        const lines = new THREE.LineSegments(new THREE.BufferGeometry(), ink);
+        mesh.add(lines);
+        group.add(mesh);
+      });
+      let built = "";
+      return {
+        meshes,
+        build(key, make) {
+          if (key === built) return;
+          built = key;
+          const geometry = make();
+          const edges = edgeGeometry(THREE, geometry);
+          meshes[0].geometry.dispose();
+          meshes[0].children[0].geometry.dispose();
+          meshes.forEach((mesh) => {
+            mesh.geometry = geometry;
+            mesh.children[0].geometry = edges;
+          });
+        },
+        dispose() {
+          meshes[0].geometry.dispose();
+          meshes[0].children[0].geometry.dispose();
+        },
+      };
+    };
+    const handle = part("handle", false);
+    const collar = part("collar", true);
+    const head = part("head", true);
+    const knurled = new THREE.LineSegments(knurl, knurlInk);
+    group.add(knurled);
+
     const value = new THREE.Sprite(
       new THREE.SpriteMaterial({ transparent: true, depthTest: false })
     );
-    value.scale.set(24, 9, 1);
+    value.scale.set(80, 30, 1);
     value.renderOrder = 2;
-    group.add(dimension, value);
-    const dimensionFade = annotate(dimension, [dimension.material]);
-
-    body.add(group);
-    let built = "";
-    let plugged = false;
+    body.add(group, value);
 
     return {
       group,
-      set({ width, extrudeBy, cut, fillet, solidOpacity, alpha, finish, drawn }) {
-        const height = THICKNESS * extrudeBy;
-        const key = [width, height, cut, fillet].map((n) => n.toFixed(3)).join();
-        if (key !== built) {
-          built = key;
-          const shape = outlineShape(width, fillet);
-          const paths = cutPaths(width);
-          if (cut > 0) shape.holes = paths;
-          solid.geometry.dispose();
-          solid.geometry = extrude(shape, Math.max(height, 0.01));
-          edges.geometry.dispose();
-          edges.geometry = new THREE.EdgesGeometry(solid.geometry, 25);
-          plug.geometry.dispose();
-          plugged = cut > 0 && cut < 1;
-          if (plugged) {
-            plug.geometry = extrude(
-              paths.map((path) => new THREE.Shape(path.getPoints(10))),
-              Math.max(height * (1 - cut), 0.01)
-            );
-          }
-        }
+      value,
+      set({ mass, sweep, cut, chamfer, knurl: knurlOn, alpha, finish, z, sink, tag }) {
+        const sweepKey = sweep.toFixed(3);
+        handle.build(sweepKey, () => handleGeometry(THREE, sweep));
+        collar.build(sweepKey, () => collarGeometry(THREE, sweep));
+        const key = [mass.toFixed(2), sweepKey, cut.toFixed(3), chamfer.toFixed(2)].join();
+        head.build(key, () => headGeometry(THREE, mass, { sweep, cut, chamfer }));
 
-        group.visible = alpha > 0.001;
-        skin.opacity = solidOpacity * alpha;
-        solid.visible = skin.opacity > 0.001;
-        plug.visible = plugged && solid.visible;
-        edges.material.opacity = (extrudeBy > 0 ? 1 : 0) * alpha;
-        edges.visible = edges.material.opacity > 0.001;
+        const size = headFor(mass);
+        // Round heads stand on their corners' circle; the cut drops the part
+        // onto a flat.
+        const axis = lerp(size.corner, size.F / 2, cut);
+        group.position.set(0, axis - sink, z);
 
-        skin.color.copy(found).lerp(render, finish);
-        skin.roughness = lerp(0.7, 0.32, finish);
-        skin.metalness = lerp(0.05, 0.35, finish);
+        const solid = alpha * (sweep > 0 ? 1 : 0);
+        group.visible = solid > 0.001;
+        Object.entries(skins).forEach(([name, skin]) => {
+          finishAt(skin, grades[name], finish);
+          skin.opacity = solid;
+          skin.depthWrite = solid > 0.99;
+        });
+        ink.opacity = solid;
+        knurlInk.opacity = solid * knurlOn * 0.55;
+        knurled.visible = knurlInk.opacity > 0.001;
 
-        // Dimension in front of the part, at floor level, growing from the
-        // fixed left end as it is drawn.
-        const z = half + 12;
-        const end = width * drawn;
-        const a = 2.6;
-        const points = [
-          [0, half + 3, 0, half + 16],
-          [width, half + 3, width, half + 16],
-          [0, z, end, z],
-          [0, z, a, z - 1.4],
-          [0, z, a, z + 1.4],
-          [end, z, end - a, z - 1.4],
-          [end, z, end - a, z + 1.4],
-        ].flatMap(([xa, za, xb, zb]) => [
-          new THREE.Vector3(xa, 0.3, za),
-          new THREE.Vector3(xb, 0.3, zb),
-        ]);
-        dimension.geometry.setFromPoints(points);
-        dimensionFade.base = alpha * ramp(drawn, 0, 0.15);
-
-        setMap(value.material, valueTexture(`W = ${Math.round(width)}`));
-        value.position.set(width / 2, 0.3, z);
-        value.material.opacity = alpha * ramp(drawn, 0.7, 1);
+        setMap(value.material, valueTexture(`${Math.round(mass)} kg`));
+        value.position.set(0, 0.3, z + size.F / 2 + 14);
+        value.material.opacity = alpha * tag;
         value.visible = value.material.opacity > 0.001;
+      },
+      dispose() {
+        [handle, collar, head].forEach((p) => p.dispose());
+        [...Object.values(skins), ink, knurlInk].forEach((m) => m.dispose());
       },
     };
   }
 
-  const brackets = WIDTHS.map(makeBracket);
+  const bells = MASSES.map(makeBell);
 
-  // ---- Sketch -----------------------------------------------------------
-  // Sketch plane, profile and cut outlines belong to the first bracket.
-  const first = brackets[0].group;
-
+  // ---- Sketch -------------------------------------------------------------
+  // Horizontal sketch plane through the axis; the half profile lies on the
+  // -z side (towards the top of the top-down view).
+  const sketch = new THREE.Group();
+  sketch.position.set(0, SKETCH_Y, PITCH);
+  body.add(sketch);
+  const planeW = 2 * FIRST.end + 50;
   const plane = new THREE.Mesh(
-    flat(new THREE.PlaneGeometry(176, 118)),
+    new THREE.PlaneGeometry(planeW, FIRST.corner + 70).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({
       color: 0x64748b,
       transparent: true,
@@ -316,79 +308,78 @@ export function create({ THREE, tokens, fontFamily }) {
       side: THREE.DoubleSide,
     })
   );
-  const planeEdge = new THREE.LineLoop(
+  plane.position.z = -FIRST.corner / 2;
+  const planeEdge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(plane.geometry),
+    cyanLine()
+  );
+  planeEdge.position.copy(plane.position);
+  sketch.add(plane, planeEdge);
+  disposables.push(plane.geometry, planeEdge.geometry);
+
+  // Centreline (construction), then the profile drawn along its length.
+  const centreline = new THREE.LineSegments(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-FIRST.end - 18, 0.3, 0),
+      new THREE.Vector3(FIRST.end + 18, 0.3, 0),
+    ]),
+    cyanLine()
+  );
+  const profile = new THREE.Line(new THREE.BufferGeometry(), cyanLine());
+  sketch.add(centreline, profile);
+  disposables.push(centreline.geometry, profile.geometry);
+  const outline = profilePoints(MASSES[0]).map(([x, r]) => new THREE.Vector3(x, 0.3, -r));
+  const lengths = [0];
+  for (let i = 1; i < outline.length; i++) {
+    lengths.push(lengths[i - 1] + outline[i].distanceTo(outline[i - 1]));
+  }
+  function setProfile(fraction) {
+    const reach = lengths[lengths.length - 1] * fraction;
+    const points = [outline[0]];
+    for (let i = 1; i < outline.length; i++) {
+      if (lengths[i] <= reach) {
+        points.push(outline[i]);
+        continue;
+      }
+      const k = (reach - lengths[i - 1]) / (lengths[i] - lengths[i - 1]);
+      points.push(outline[i - 1].clone().lerp(outline[i], k));
+      break;
+    }
+    profile.geometry.dispose();
+    profile.geometry = new THREE.BufferGeometry().setFromPoints(points);
+  }
+
+  // Cut-Extrude1's sketch: a hexagon on the right head's end face.
+  const hexagon = new THREE.LineLoop(
     new THREE.BufferGeometry().setFromPoints(
-      [
-        [-88, -59],
-        [88, -59],
-        [88, 59],
-        [-88, 59],
-      ].map(([x, z]) => new THREE.Vector3(x, 0, z))
+      Array.from({ length: 6 }, (_, k) => {
+        const a = Math.PI / 3 + (k * Math.PI) / 3;
+        const r = FIRST.corner;
+        return new THREE.Vector3(FIRST.end + 0.6, r * Math.sin(a), r * Math.cos(a));
+      })
     ),
     cyanLine()
   );
-  const sketchPlane = new THREE.Group();
-  sketchPlane.add(plane, planeEdge);
-  sketchPlane.position.set(30, 0.05, 0);
-  first.add(sketchPlane);
+  bells[0].group.add(hexagon);
+  disposables.push(hexagon.geometry);
 
-  // Sketch profile, drawn the way SolidWorks draws a corner rectangle: the
-  // first corner is placed (back left), then the opposite corner is dragged
-  // out along the diagonal with all four sides following it.
-  const profile = new THREE.LineLoop(new THREE.BufferGeometry(), cyanLine());
-  const profileCorners = new THREE.Points(
-    new THREE.BufferGeometry(),
-    new THREE.PointsMaterial({
-      color: tokens.cyan,
-      size: 7,
-      sizeAttenuation: false,
-      transparent: true,
-      depthTest: false,
-    })
-  );
-  first.add(profile, profileCorners);
+  const sketchFade = annotate(sketch, [
+    plane.material,
+    planeEdge.material,
+    centreline.material,
+    profile.material,
+  ]);
+  const hexFade = annotate(hexagon, [hexagon.material]);
 
-  function setProfile(fraction) {
-    const x = 60 * fraction;
-    const z = -half + DEPTH * fraction;
-    const at = (px, pz) => new THREE.Vector3(px, 0.3, pz);
-    profile.geometry.setFromPoints([
-      at(0, -half),
-      at(x, -half),
-      at(x, z),
-      at(0, z),
-    ]);
-    profileCorners.geometry.setFromPoints([at(0, -half), at(x, z)]);
-  }
-
-  const cutOutlines = new THREE.Group();
-  cutPaths(60).forEach((path) => {
-    const points = path
-      .getPoints(16)
-      .map((p) => new THREE.Vector3(p.x, 0, -p.y));
-    cutOutlines.add(
-      new THREE.LineLoop(
-        new THREE.BufferGeometry().setFromPoints(points),
-        cyanLine()
-      )
-    );
-  });
-  cutOutlines.position.y = THICKNESS + 0.2;
-  first.add(cutOutlines);
-
-  // ---- Feature list -----------------------------------------------------
+  // ---- Feature list -------------------------------------------------------
   // Held in the camera's plane, top right of the view, so it stays put while
   // the view tilts.
   const list = FEATURES.map(([name]) => {
     const sprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: listTexture(name),
-        transparent: true,
-        depthTest: false,
-      })
+      new THREE.SpriteMaterial({ map: listTexture(name), transparent: true, depthTest: false })
     );
     sprite.center.set(0, 0.5);
-    sprite.scale.set(66, 17.6, 1);
+    sprite.scale.set(66 * (0.7 / SCALE), 17.6 * (0.7 / SCALE), 1);
     sprite.renderOrder = 2;
     object.add(sprite);
     return sprite;
@@ -406,48 +397,38 @@ export function create({ THREE, tokens, fontFamily }) {
     list.forEach((sprite, i) => {
       sprite.position
         .copy(target)
-        .addScaledVector(right, distance * 0.13)
-        .addScaledVector(up, distance * (0.2 - i * 0.04))
+        .addScaledVector(right, distance * 0.14)
+        .addScaledVector(up, distance * (0.21 - i * 0.04))
         .divideScalar(SCALE);
     });
   }
 
-  // ---- Update -----------------------------------------------------------
+  // ---- Update -------------------------------------------------------------
   function update(t) {
     const p = paramsAt(t);
 
-    brackets.forEach((bracket, i) => {
-      const state = p.brackets[i];
-      bracket.group.position.set(LEFT, -state.sink, state.z);
-      bracket.set({
-        width: state.width,
-        extrudeBy: i === 0 ? p.extrude : 1,
+    bells.forEach((bell, i) => {
+      const state = p.bells[i];
+      bell.set({
+        mass: state.mass,
+        sweep: i === 0 ? p.sweep : 1,
         cut: i === 0 ? p.cut : 1,
-        fillet: i === 0 ? p.fillet : FILLET,
-        solidOpacity: i === 0 ? p.solid : 1,
+        chamfer: i === 0 ? p.chamfer : DUMBBELL.chamfer,
+        knurl: i === 0 ? p.knurl : 1,
         alpha: state.on,
         finish: p.finish[i],
-        drawn: i === 0 ? p.dimension : 1,
+        z: state.z,
+        sink: state.sink,
+        tag: i === 0 ? p.tag : 1,
       });
     });
 
-    const planeOn = 1 - ramp(t, 3.0, 3.6);
-    plane.material.opacity = 0.16 * planeOn;
-    planeEdge.material.opacity = 0.5 * planeOn;
-    sketchPlane.visible = planeOn > 0.001;
-
+    // Sketch: plane and centreline from the start, gone as the solid forms.
+    const sketchOn = 1 - ramp(t, 3.6, 4.2);
+    sketchFade.base = sketchOn;
     setProfile(p.profile);
-    profile.material.opacity = 1 - ramp(t, 3.5, 4.0);
-    profile.visible = p.profile > 0 && profile.material.opacity > 0.001;
-    // The corner points show from the first click until the dimension is on.
-    profileCorners.material.opacity =
-      ramp(t, 0.4, 0.5) * (1 - ramp(t, 2.0, 2.4));
-    profileCorners.visible = profileCorners.material.opacity > 0.001;
-
-    cutOutlines.children.forEach((line) => {
-      line.material.opacity = p.cutSketch;
-    });
-    cutOutlines.visible = p.cutSketch > 0.001;
+    profile.visible = p.profile > 0;
+    hexFade.base = p.cutSketch;
 
     placeList(storyCamera(THREE, t));
     list.forEach((sprite, i) => {
@@ -458,18 +439,22 @@ export function create({ THREE, tokens, fontFamily }) {
   }
 
   // Showcase view, independent of scene time: `spin` turns the family about
-  // its centre (radians); `showcase` (0 to 1) fades the dimension lines and
-  // the feature list so the turning parts read cleanly. The W values stay.
+  // its centre (radians); `showcase` (0 to 1) fades the construction lines and
+  // the feature list so the turning parts read cleanly. The kg values stay.
   function applyView() {
     list.forEach((sprite) => {
       sprite.material.opacity = (sprite.userData.base ?? 0) * annotationFade;
       sprite.visible = sprite.material.opacity > 0.001;
     });
     applyFade();
+    // The plane is a faint wash, not a line: a fraction of the fade.
+    plane.material.opacity *= 0.16;
   }
 
   function view({ spin, showcase }) {
-    body.rotation.y = spin;
+    // Only the showcase turns the family; the story stays square to its own
+    // camera (the stage keeps passing the last spin while the story plays).
+    body.rotation.y = showcase > 0.5 ? spin : 0;
     annotationFade = 1 - showcase;
     applyView();
   }
@@ -478,9 +463,10 @@ export function create({ THREE, tokens, fontFamily }) {
     object,
     update,
     view,
+    end: END,
     camera: {
-      target: new THREE.Vector3(0, 2, 0),
-      distance: 280,
+      target: new THREE.Vector3(-14, 12, -8),
+      distance: 300,
       elevation: 27 * RAD,
       swing: 0,
       period: 15,
@@ -488,7 +474,7 @@ export function create({ THREE, tokens, fontFamily }) {
       at: (t) => storyCamera(THREE, t),
       // Showcase: a higher, isometric-style view; one full turn in 24 s.
       showcaseElevation: 30 * RAD,
-      showcaseDistance: 287,
+      showcaseDistance: 370,
       spinPeriod: 24,
       // The landing still (solidworks-design-01) is posed at this angle; the
       // turn starts here so the still hands over to the canvas without a jump.
@@ -496,6 +482,8 @@ export function create({ THREE, tokens, fontFamily }) {
     },
     dispose() {
       textures.forEach((texture) => texture.dispose());
+      bells.forEach((bell) => bell.dispose());
+      disposables.forEach((geometry) => geometry.dispose());
     },
   };
 }

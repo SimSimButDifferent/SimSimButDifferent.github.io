@@ -1,8 +1,8 @@
 // Reverse engineering scroll scene: a small end-suction centrifugal pump
-// (slate) is swept by a cyan scan plane into a point cloud, measured
+// (raw cast iron) is swept by a cyan scan plane into a point cloud, measured
 // (centreline, then Ø165 across the suction flange, the 132 port centre
 // height and Ø120 across the impeller), rebuilt as a parametric model in
-// white line-work, finished in ice-blue, and exploded along its shaft axis
+// white line-work, given its metal finish, and exploded along its shaft axis
 // into its seven parts, each labelled. The cloud includes the impeller
 // inside the casing: a curved vane is the kind of shape that gets scanned,
 // not measured with callipers. Every value is a function of t, so the scene
@@ -17,7 +17,7 @@
 //   3.2  the scan plane sweeps down; above it the solid becomes points
 //   5.0  dashed centreline, then Ø165, 132 and Ø120, one at a time
 //   6.9  the model draws on in white line-work, bottom to top; cloud fades
-//   8.9  the model turns ice-blue, the line-work and dimensions fade
+//   8.9  the model takes its metal finish, the line-work and dimensions fade
 //  10.6  exploded along the shaft: bolts out, casing forward, then the nut,
 //        back cover, seal and shaft
 //  12.2  part labels arrive

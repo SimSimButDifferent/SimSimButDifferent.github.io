@@ -188,7 +188,7 @@ export default function IntroFigure() {
             }`}
           >
             <Image
-              src="/images/scenes/solidworks-design-01.webp"
+              src="/images/scenes/intro-plate.webp"
               alt={live ? "" : STILL_ALT}
               aria-hidden={live ? "true" : undefined}
               width={1280}

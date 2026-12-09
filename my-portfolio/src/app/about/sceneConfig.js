@@ -7,20 +7,20 @@ export const slides = [
     name: "SolidWorks design",
     href: "/services/solidworks-design",
     caption:
-      "One parametric bracket, rebuilt at three widths from a single driving dimension.",
+      "One parametric dumbbell, rebuilt at 10, 15 and 20 kg from a single driving value: its mass.",
     still: {
       src: "/images/scenes/about-reel-01.webp",
-      alt: "Three slotted brackets, the same model at W = 60, 90 and 120",
+      alt: "Three hex dumbbells with black heads, the same model at 10, 15 and 20 kg",
     },
   },
   {
     name: "DFM consultancy",
     href: "/services/dfm-consultancy",
     caption:
-      "A moulded cup in section, beside a written report of wall, draft and corner fixes.",
+      "A smoke alarm top shell in section, beside a written report of wall, draft, corner, rib and boss fixes.",
     still: {
       src: "/images/scenes/about-reel-02.webp",
-      alt: "Finished moulded cup in section beside a DFM report listing wall, draft and corner fixes",
+      alt: "Smoke alarm top shell in light grey plastic, in section, beside a DFM report listing wall, draft, corner, rib and boss fixes",
     },
   },
   {
@@ -40,7 +40,7 @@ export const slides = [
       "A STEP bracket with a missing face, repaired and unfolded to a DXF flat pattern.",
     still: {
       src: "/images/scenes/about-reel-04.webp",
-      alt: "Folded sheet-metal bracket beside its conversion note: missing face patched, units in millimetres",
+      alt: "Folded sheet-metal bracket in silver beside its conversion note: missing face patched, units in millimetres",
     },
   },
   {

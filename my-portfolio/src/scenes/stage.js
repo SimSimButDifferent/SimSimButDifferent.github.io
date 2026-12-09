@@ -27,8 +27,8 @@ const RESET_TAU = 0.08; // seconds; the view is home in about 0.4 s
 export const tokens = {
   navy: 0x0f172a,
   line: 0x334155,
-  found: 0x5f6f8a, // slate finish: starting point
-  render: 0xa9d9ee, // satin ice-blue finish: delivered
+  // Model colours live in ./finish.js (metal greys, shaded with edges).
+  glass: 0xa9d9ee, // ice-blue tint for the contact page's glass letters only
   cut: 0x0891b2, // section faces
   cyan: 0x22d3ee, // construction geometry only
   ink: "#f8fafc",

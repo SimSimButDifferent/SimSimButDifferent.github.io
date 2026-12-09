@@ -9,7 +9,7 @@
 // it: the gates, and the ticks on a pair of conveyor rails under the part.
 //
 // Timeline (seconds, matching the video's beats at 0 / 3.0 / 6.8 / 10.6):
-//   0.0  folded ice-blue bracket, ".SLDPRT"
+//   0.0  folded silver bracket, ".SLDPRT"
 //   2.9  STEP gate sweeps through; behind it the front flange is missing and
 //        outlined in dashed cyan; label becomes ".STEP"
 //   6.8  "Missing face" callout; the flange is patched; "Patched"
@@ -18,6 +18,7 @@
 //        conversion note ticks its two rows
 
 import { stroke, setSegments, setPath } from "./lines";
+import { METAL, metal, edgeInk, edgeGeometry } from "./finish";
 
 // Bracket, in millimetres. x runs along the bracket (the direction of
 // travel), z from the back flange (negative) to the front flange.
@@ -27,14 +28,29 @@ const BASE = 50; // base depth, bend line to bend line
 const BACK = 44; // back flange height
 const FRONT = 32; // front flange height
 const THICKNESS = 2;
+// Bends: inside radius one thickness, outside two, K-factor 0.44 (the
+// neutral line sits 0.44 T in from the inside face). Outside dimensions
+// stay as above (base 50 across the flanges' outside faces, flanges 44 and
+// 32 tall from the underside); the flats are shorter by the set-back, R + T.
+const BEND_R = THICKNESS;
+const K_FACTOR = 0.44;
+const SETBACK = BEND_R + THICKNESS;
+// Bend allowance: the length of the neutral line round a 90° bend, which is
+// what each bend adds to the flat pattern.
+const BEND_ALLOWANCE = (Math.PI / 2) * (BEND_R + K_FACTOR * THICKNESS);
+// Tangent lines on the base: where each bend starts, either side of centre.
+const TANGENT = BASE / 2 - SETBACK;
+const BACK_FLAT = BACK - SETBACK;
+const FRONT_FLAT = FRONT - SETBACK;
 // Holes as { x, s, r }: s is measured from the panel's bend line (for the
 // base, from the back bend line).
 const BASE_HOLES = [
   { x: -27, s: 25, r: 5 },
   { x: 27, s: 25, r: 5 },
 ];
-const BACK_HOLES = [{ x: -18, s: 27, r: 4 }];
-const FRONT_HOLES = [{ x: 16, s: 16, r: 4 }];
+// Flange holes: s from the flange flat's start (the end of its bend).
+const BACK_HOLES = [{ x: -18, s: 27 - SETBACK, r: 4 }];
+const FRONT_HOLES = [{ x: 16, s: 16 - SETBACK, r: 4 }];
 
 // Gates: a frame across the direction of travel.
 const GATE_WIDTH = 104;
@@ -91,7 +107,8 @@ export function paramsAt(t) {
     missingFrom: clamp(stepGate, -HALF, HALF),
     missing: ramp(t, 3.45, 3.6) * (1 - ramp(t, 9.0, 9.5)),
     patched: patch >= 1, // the dashed outline turns solid
-    edges: lerp(0.3, 0.85, ramp(t, 3.5, 4.5)),
+    // Edge lines firm up as the part passes the STEP gate.
+    edges: lerp(0.6, 1, ramp(t, 3.5, 4.5)),
     extension: t < STEP_AT ? ".SLDPRT" : t < DXF_AT ? ".STEP" : ".DXF",
     // The label dips out and back as it changes.
     extensionOn:
@@ -123,7 +140,7 @@ const SHOWCASE = {
   missingFrom: HALF,
   missing: 0,
   patched: true,
-  edges: 0.45,
+  edges: 1,
   extension: ".STEP",
   extensionOn: 0,
   callout: 0,
@@ -202,10 +219,11 @@ export function create({ THREE, tokens, fontFamily }) {
 
   // Plate from x = -HALF to `end`, s = 0 to `length`. A hole wholly inside
   // is cut out; a hole the cut passes through becomes a notch in the edge.
-  function plateShape(end, length, holes) {
+  // inset trims both s ends (the base stops at the bend tangent lines).
+  function plateShape(end, length, holes, inset = 0) {
     const shape = new THREE.Shape();
-    shape.moveTo(-HALF, 0);
-    shape.lineTo(end, 0);
+    shape.moveTo(-HALF, inset);
+    shape.lineTo(end, inset);
     holes
       .filter((hole) => Math.abs(end - hole.x) < hole.r - 0.05)
       .sort((a, b) => a.s - b.s)
@@ -214,8 +232,8 @@ export function create({ THREE, tokens, fontFamily }) {
         shape.lineTo(end, hole.s - hole.r * Math.sin(angle));
         shape.absarc(hole.x, hole.s, hole.r, -angle, angle, true);
       });
-    shape.lineTo(end, length);
-    shape.lineTo(-HALF, length);
+    shape.lineTo(end, length - inset);
+    shape.lineTo(-HALF, length - inset);
     shape.closePath();
     holes
       .filter((hole) => end - hole.x >= hole.r - 0.05)
@@ -227,25 +245,17 @@ export function create({ THREE, tokens, fontFamily }) {
     return shape;
   }
 
-  // The plates overlap for one thickness at each bend, where their faces
-  // share a plane. They share one material, so those faces shade the same;
-  // the offset keeps the white edge lines in front of the faces they sit on.
-  const skin = new THREE.MeshStandardMaterial({
-    color: tokens.render,
-    roughness: 0.32,
-    metalness: 0.35,
-    // A little self-light, so a flange's outer face does not go black as it
-    // swings down towards the floor during the unfold.
-    emissive: tokens.render,
+  // Zinc-plated sheet, brushed silver, shaded with edges (scenes/finish.js). The plates overlap
+  // for one thickness at each bend, where their faces share a plane. They
+  // share one material, so those faces shade the same; the offset keeps the
+  // edge lines in front of the faces they sit on.
+  const skin = metal(THREE, METAL.silver, {
+    side: THREE.FrontSide,
+    // A little more self-light, so a flange's outer face does not go black
+    // as it swings down towards the floor during the unfold.
     emissiveIntensity: 0.14,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
   });
-  const edgeMaterial = new THREE.LineBasicMaterial({
-    color: tokens.ink,
-    transparent: true,
-  });
+  const edgeMaterial = edgeInk(THREE, { transparent: true });
 
   // Flat-pattern line-work for one plate: white for cut edges and holes.
   // `sides` lists which of the plate's edges are on the outside of the flat
@@ -272,16 +282,16 @@ export function create({ THREE, tokens, fontFamily }) {
     return {
       group,
       lay,
-      set({ end, outlineFrom }) {
+      set({ end, outlineFrom, inset = 0 }) {
         const hasSolid = end > -HALF + 0.05;
-        const solidKey = hasSolid ? end.toFixed(3) : "none";
+        const solidKey = hasSolid ? `${end.toFixed(3)}:${inset.toFixed(3)}` : "none";
         if (solidKey !== builtSolid) {
           builtSolid = solidKey;
           solid.geometry.dispose();
           edges.geometry.dispose();
           if (hasSolid) {
             const geometry = new THREE.ExtrudeGeometry(
-              plateShape(end, length, holes),
+              plateShape(end, length, holes, inset),
               { depth: THICKNESS, bevelEnabled: false, curveSegments: 12 }
             );
             // Shape (x, s), extruded along +z, laid flat with the thickness
@@ -293,7 +303,7 @@ export function create({ THREE, tokens, fontFamily }) {
               geometry.translate(0, THICKNESS, 0);
             }
             solid.geometry = geometry;
-            edges.geometry = new THREE.EdgesGeometry(geometry, 25);
+            edges.geometry = edgeGeometry(THREE, geometry, 25);
           } else {
             solid.geometry = new THREE.BufferGeometry();
             edges.geometry = new THREE.BufferGeometry();
@@ -303,18 +313,20 @@ export function create({ THREE, tokens, fontFamily }) {
         edges.visible = hasSolid && edgeMaterial.opacity > 0.001;
 
         const hasOutline = outlineFrom < HALF - 0.05;
-        const outlineKey = hasOutline ? outlineFrom.toFixed(3) : "none";
+        const outlineKey = hasOutline ? `${outlineFrom.toFixed(3)}:${inset}` : "none";
         if (outlineKey !== builtOutline) {
           builtOutline = outlineKey;
           const points = [];
           if (hasOutline) {
             const from = outlineFrom;
+            const s0 = inset;
+            const s1 = length - inset;
             if (sides.includes("far")) {
-              points.push(lay(from, length), lay(HALF, length));
+              points.push(lay(from, s1), lay(HALF, s1));
             }
-            points.push(lay(HALF, 0), lay(HALF, length));
+            points.push(lay(HALF, s0), lay(HALF, s1));
             if (from <= -HALF + 0.05) {
-              points.push(lay(-HALF, 0), lay(-HALF, length));
+              points.push(lay(-HALF, s0), lay(-HALF, s1));
             }
             holes.forEach((hole) => {
               const steps = 40;
@@ -346,24 +358,145 @@ export function create({ THREE, tokens, fontFamily }) {
   });
   base.group.position.z = BASE / 2;
   const back = makePlate({
-    length: BACK,
+    length: BACK_FLAT,
     holes: BACK_HOLES,
     towards: -1,
     sides: ["far"],
   });
-  back.group.position.z = -BASE / 2;
   const front = makePlate({
-    length: FRONT,
+    length: FRONT_FLAT,
     holes: FRONT_HOLES,
     towards: 1,
     sides: ["far"],
   });
-  front.group.position.z = BASE / 2;
+
+  // ---- Bends ------------------------------------------------------------
+  // Each bend is a curved strip from the base's tangent line round to the
+  // flange flat, inside radius BEND_R, through `angle` (0 flat to 90°). As it
+  // unfolds the neutral line keeps its length (the bend allowance), so the
+  // radius opens out and the strip lies flat at the full allowance: the flat
+  // pattern's true developed length. side: +1 front, -1 back.
+  const BEND_STEPS = 12;
+  const bendSkin = skin.clone();
+  bendSkin.side = THREE.DoubleSide; // winding mirrors with the side
+  function makeBend(side) {
+    const solid = new THREE.Mesh(new THREE.BufferGeometry(), bendSkin);
+    const edges = new THREE.LineSegments(new THREE.BufferGeometry(), edgeMaterial);
+    const outline = stroke(tokens.ink, 2);
+    outline.renderOrder = 2;
+    body.add(solid, edges, outline);
+
+    // Inside radius for a bend angle, keeping the neutral length.
+    const radiusAt = (angle) =>
+      angle > 1e-4 ? BEND_ALLOWANCE / angle - K_FACTOR * THICKNESS : Infinity;
+    // A point at radius rho (from the bend centre) and angle phi round the
+    // bend, at x. phi 0 is the tangent line on the base.
+    const point = (x, rho, phi, angle) => {
+      const r = radiusAt(angle);
+      if (!Number.isFinite(r)) {
+        // Flat: rho measured from the inside face, phi as a length along it.
+        const along = phi;
+        return [x, THICKNESS - (rho - 0), side * (TANGENT + along)];
+      }
+      const cy = THICKNESS + r;
+      return [x, cy - rho * Math.cos(phi), side * (TANGENT + rho * Math.sin(phi))];
+    };
+
+    let built = null;
+    let builtOutline = null;
+    return {
+      set(angle, end, outlineFrom) {
+        const has = end > -HALF + 0.05;
+        const key = has ? `${angle.toFixed(4)}:${end.toFixed(3)}` : "none";
+        if (key !== built) {
+          built = key;
+          solid.geometry.dispose();
+          edges.geometry.dispose();
+          if (has) {
+            const r = radiusAt(angle);
+            const flat = !Number.isFinite(r);
+            // Inside (rho = r) and outside (rho = r + T) faces as grids.
+            const radii = flat ? [0, THICKNESS] : [r, r + THICKNESS];
+            const phis = Array.from({ length: BEND_STEPS + 1 }, (_, i) =>
+              flat ? (BEND_ALLOWANCE * i) / BEND_STEPS : (angle * i) / BEND_STEPS
+            );
+            const positions = [];
+            const index = [];
+            const vertex = (pt) => {
+              positions.push(...pt);
+              return positions.length / 3 - 1;
+            };
+            const quad = (a, b, c, d) => index.push(a, b, c, a, c, d);
+            const at = (x, rho, phi) => point(x, rho, phi, flat ? 0 : angle);
+            radii.forEach((rho) => {
+              const row = (x) => phis.map((phi) => vertex(at(x, rho, phi)));
+              const left = row(-HALF);
+              const right = row(end);
+              for (let i = 0; i < BEND_STEPS; i++) quad(left[i], left[i + 1], right[i + 1], right[i]);
+            });
+            // End faces at x = -HALF and x = end.
+            [-HALF, end].forEach((x) => {
+              const inner = phis.map((phi) => vertex(at(x, radii[0], phi)));
+              const outer = phis.map((phi) => vertex(at(x, radii[1], phi)));
+              for (let i = 0; i < BEND_STEPS; i++) quad(inner[i], inner[i + 1], outer[i + 1], outer[i]);
+            });
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+            geometry.setIndex(index);
+            geometry.computeVertexNormals();
+            solid.geometry = geometry;
+            edges.geometry = edgeGeometry(THREE, geometry, 25);
+          } else {
+            solid.geometry = new THREE.BufferGeometry();
+            edges.geometry = new THREE.BufferGeometry();
+          }
+        }
+        solid.visible = has;
+        edges.visible = has && edgeMaterial.opacity > 0.001;
+
+        // Flat-pattern line-work: the two ends of the strip.
+        const hasOutline = outlineFrom < HALF - 0.05;
+        const outlineKey = hasOutline ? outlineFrom.toFixed(3) : "none";
+        if (outlineKey !== builtOutline) {
+          builtOutline = outlineKey;
+          const z0 = side * TANGENT;
+          const z1 = side * (TANGENT + BEND_ALLOWANCE);
+          const points = [];
+          if (hasOutline) {
+            points.push(new THREE.Vector3(HALF, THICKNESS, z0), new THREE.Vector3(HALF, THICKNESS, z1));
+            if (outlineFrom <= -HALF + 0.05) {
+              points.push(new THREE.Vector3(-HALF, THICKNESS, z0), new THREE.Vector3(-HALF, THICKNESS, z1));
+            }
+          }
+          setSegments(outline, points);
+        }
+      },
+      // Put the flange's group at the end of the bend, turned with it. The
+      // flange is drawn with its underside on the group's origin, so the
+      // origin goes on the bend's outside face (the underside, continued).
+      place(group, angle) {
+        const r = radiusAt(angle);
+        if (!Number.isFinite(r)) {
+          group.position.set(0, 0, side * (TANGENT + BEND_ALLOWANCE));
+        } else {
+          const [, y, z] = point(0, r + THICKNESS, angle, angle);
+          group.position.set(0, y, z);
+        }
+        group.rotation.x = -side * angle;
+      },
+      dispose() {
+        solid.geometry.dispose();
+        edges.geometry.dispose();
+      },
+    };
+  }
+  const frontBend = makeBend(1);
+  const backBend = makeBend(-1);
 
   // Bend lines of the flat pattern: construction geometry, so dashed cyan.
   const bends = stroke(tokens.cyan, 2, true);
   bends.renderOrder = 2;
-  base.group.add(bends);
+  body.add(bends);
   let builtBends = null;
   function setBends(from) {
     const on = from < HALF - 0.05;
@@ -373,12 +506,14 @@ export function create({ THREE, tokens, fontFamily }) {
       setSegments(
         bends,
         on
-          ? [
-              base.lay(HALF, 0),
-              base.lay(from, 0),
-              base.lay(HALF, BASE),
-              base.lay(from, BASE),
-            ]
+          ? [1, -1].flatMap((side) => {
+              // Middle of the bend region on the flat pattern.
+              const z = side * (TANGENT + BEND_ALLOWANCE / 2);
+              return [
+                new THREE.Vector3(HALF, THICKNESS, z),
+                new THREE.Vector3(from, THICKNESS, z),
+              ];
+            })
           : []
       );
     }
@@ -397,7 +532,7 @@ export function create({ THREE, tokens, fontFamily }) {
     if (key === builtMissing) return;
     builtMissing = key;
     const at = (x, s) => new THREE.Vector3(x, 0, s);
-    const points = [at(from, 0), at(HALF, 0), at(HALF, FRONT), at(from, FRONT)];
+    const points = [at(from, 0), at(HALF, 0), at(HALF, FRONT_FLAT), at(from, FRONT_FLAT)];
     if (from <= -HALF + 0.05) points.push(at(from, 0));
     setPath(missingDashed, points);
     setPath(missingSolid, points);
@@ -406,8 +541,8 @@ export function create({ THREE, tokens, fontFamily }) {
   // ---- Laser trace ------------------------------------------------------
   // Once round the outside of the flat pattern, starting at the front left
   // corner and running along the front edge first, as in the video.
-  const zFront = BASE / 2 + FRONT;
-  const zBack = -BASE / 2 - BACK;
+  const zFront = TANGENT + BEND_ALLOWANCE + FRONT_FLAT;
+  const zBack = -(TANGENT + BEND_ALLOWANCE + BACK_FLAT);
   const corners = [
     [-HALF, zFront],
     [HALF, zFront],
@@ -658,15 +793,17 @@ export function create({ THREE, tokens, fontFamily }) {
 
     edgeMaterial.opacity = p.edges;
     const fold = (p.fold * Math.PI) / 2;
-    back.group.rotation.x = fold;
-    front.group.rotation.x = -fold;
+    const frontEnd = Math.min(p.flangeEnd, p.solidEnd);
+    backBend.set(fold, p.solidEnd, p.outlineFrom);
+    frontBend.set(fold, frontEnd, p.outlineFrom);
+    backBend.place(back.group, fold);
+    frontBend.place(front.group, fold);
 
-    base.set({ end: p.solidEnd, outlineFrom: p.outlineFrom });
+    // The base runs between the tangent lines; the bends and flanges carry
+    // on from there.
+    base.set({ end: p.solidEnd, outlineFrom: p.outlineFrom, inset: SETBACK });
     back.set({ end: p.solidEnd, outlineFrom: p.outlineFrom });
-    front.set({
-      end: Math.min(p.flangeEnd, p.solidEnd),
-      outlineFrom: p.outlineFrom,
-    });
+    front.set({ end: frontEnd, outlineFrom: p.outlineFrom });
     setBends(p.outlineFrom);
 
     setMissing(p.missingFrom);
@@ -745,9 +882,15 @@ export function create({ THREE, tokens, fontFamily }) {
       showcaseElevation: SHOWCASE_ELEVATION,
       showcaseDistance: 300,
       spinPeriod: 24,
+      // The landing still (cad-file-conversion-01) is posed at this angle, so the
+      // still hands over to the canvas without a jump.
+      showcaseSpin: 0.7,
     },
     dispose() {
       textures.forEach((texture) => texture.dispose());
+      frontBend.dispose();
+      backBend.dispose();
+      bendSkin.dispose();
     },
   };
 }

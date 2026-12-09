@@ -1,11 +1,12 @@
 // Homepage intro scene: one slotted plate whose driving dimension W loops
 // 60 -> 90 -> 120 -> 60 (timing in src/lib/parametricLoop.mjs). The left end
 // is fixed; the plate, slot and far hole grow to the right, and the cyan W
-// dimension and its value follow. Same part and finish as the SolidWorks
-// design scene (src/scenes/parts/bracket.js). A pure function of time.
+// dimension and its value follow. Brushed silver, shaded with edges; the part
+// is src/scenes/parts/bracket.js. A pure function of time.
 
 import { BRACKET, cutPaths, outlineShape } from "./parts/bracket";
 import { shownWidth, widthAt } from "@/lib/parametricLoop.mjs";
+import { METAL, metal, edgeInk, edgeGeometry } from "./finish";
 
 const { depth: DEPTH, thickness: THICKNESS, fillet: FILLET } = BRACKET;
 const LEFT = -60; // left end; W = 120 is centred on 0
@@ -40,20 +41,16 @@ export function create({ THREE, tokens, fontFamily }) {
     return texture;
   };
 
-  // ---- Plate: finished ice-blue, with ink edges ----------------------------
+  // ---- Plate: brushed silver, shaded with edges (scenes/finish.js) -------
   const group = new THREE.Group();
   group.position.set(LEFT, 0, 0);
   object.add(group);
 
-  const skin = new THREE.MeshStandardMaterial({
-    color: tokens.render,
-    roughness: 0.32,
-    metalness: 0.35,
-  });
+  const skin = metal(THREE, METAL.silver);
   const solid = new THREE.Mesh(new THREE.BufferGeometry(), skin);
   const edges = new THREE.LineSegments(
     new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: tokens.ink, transparent: true })
+    edgeInk(THREE, { transparent: true })
   );
   group.add(solid, edges);
 
@@ -89,7 +86,7 @@ export function create({ THREE, tokens, fontFamily }) {
       solid.geometry.dispose();
       solid.geometry = geometry;
       edges.geometry.dispose();
-      edges.geometry = new THREE.EdgesGeometry(geometry, 25);
+      edges.geometry = edgeGeometry(THREE, geometry);
 
       // Extension lines, dimension line and arrowheads, at floor level in
       // front of the part.
