@@ -451,7 +451,9 @@ export function create({ THREE, tokens, fontFamily }) {
   }
 
   function view({ spin, showcase }) {
-    body.rotation.y = spin;
+    // Only the showcase turns the family; the story stays square to its own
+    // camera (the stage keeps passing the last spin while the story plays).
+    body.rotation.y = showcase > 0.5 ? spin : 0;
     annotationFade = 1 - showcase;
     applyView();
   }
