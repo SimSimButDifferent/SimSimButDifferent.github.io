@@ -144,6 +144,7 @@ export function create({ THREE, tokens, fontFamily }) {
 
   const PUMP_IRON = 0x7b8088;
   const PUMP_SILVER = 0xc9ced4;
+  const EDGE_INK = 0x0b0d10; // near-black edge lines
 
   // ---- The physical pump (slate) -----------------------------------------
   // Cut away above the scan plane: fragments higher than uScanY (world) are
@@ -155,24 +156,33 @@ export function create({ THREE, tokens, fontFamily }) {
     roughness: 0.75,
     metalness: 0.1,
     side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
-  slateSkin.onBeforeCompile = (shader) => {
-    shader.uniforms.uScanY = scanUniform;
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying float vScanY;")
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvScanY = (modelMatrix * vec4(transformed, 1.0)).y;"
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nuniform float uScanY;\nvarying float vScanY;"
-      )
-      .replace("void main() {", "void main() {\n  if (vScanY > uScanY) discard;");
+  // The scan cut applies to the faces and to their edge lines alike.
+  const cutAtScan = (material, key) => {
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.uScanY = scanUniform;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying float vScanY;")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvScanY = (modelMatrix * vec4(transformed, 1.0)).y;"
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nuniform float uScanY;\nvarying float vScanY;"
+        )
+        .replace("void main() {", "void main() {\n  if (vScanY > uScanY) discard;");
+    };
+    material.customProgramCacheKey = () => key;
   };
-  slateSkin.customProgramCacheKey = () => "reverse-engineering-scan";
-  const found = pumpAssembly(THREE, geometries, slateSkin);
+  cutAtScan(slateSkin, "reverse-engineering-scan");
+  const slateEdges = new THREE.LineBasicMaterial({ color: EDGE_INK });
+  cutAtScan(slateEdges, "reverse-engineering-scan-edges");
+  const found = pumpAssembly(THREE, geometries, slateSkin, slateEdges);
   const slate = found.group;
   pump.add(slate);
 
@@ -188,8 +198,12 @@ export function create({ THREE, tokens, fontFamily }) {
     emissiveIntensity: 0.1,
     transparent: true,
     side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
-  const model = pumpAssembly(THREE, geometries, blueSkin);
+  const blueEdges = new THREE.LineBasicMaterial({ color: EDGE_INK, transparent: true });
+  const model = pumpAssembly(THREE, geometries, blueSkin, blueEdges);
   const blue = model.group;
   pump.add(blue);
 
@@ -666,6 +680,7 @@ export function create({ THREE, tokens, fontFamily }) {
     const solid = showcaseOn ? 1 : p.finish;
     blue.visible = solid > 0.001;
     blueSkin.opacity = solid;
+    blueEdges.opacity = solid;
     blueSkin.depthWrite = solid > 0.99;
     blueSkin.transparent = solid < 0.999;
     PUMP_PARTS.forEach((name) => {
