@@ -19,7 +19,7 @@ export const beats = [
 export const stills = [
   {
     src: "/images/scenes/construction-drawings-01.webp",
-    alt: "Centrifugal pump in silver with black edge lines in front of its completed A3 drawing sheet",
+    alt: "Centrifugal pump in metal greys with black edge lines, shown as the isometric view on its completed A3 drawing sheet",
   },
   {
     src: "/images/scenes/construction-drawings-02.webp",

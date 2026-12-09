@@ -1,7 +1,7 @@
 // Small end-suction centrifugal pump: volute casing, impeller, impeller nut,
-// mechanical seal, back cover, shaft and eight cover bolts. Built for the
-// reverse engineering scene and, next, the construction drawings sheet, so
-// both draw the same part. Dimensions in millimetres:
+// mechanical seal, back cover, shaft and eight cover bolts. Shared by the
+// reverse engineering scene and the construction drawings sheet, so both
+// draw the same part in the same finish. Dimensions in millimetres:
 //
 //   shaft axis 132 above the casing's foot (port centre height)
 //   suction: axial, flange Ø165 x 16, 4 x Ø18 on a 125 PCD, bore Ø50
@@ -18,6 +18,7 @@
 // this file does not pull in a second copy of three.
 
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { METAL, EDGE_INK, metal } from "../finish";
 
 export const PUMP = {
   axisHeight: 132,
@@ -597,8 +598,32 @@ export function pumpGeometries(THREE) {
 }
 
 // Finish shared by every scene that shows the pump: cast-iron grey for the
-// physical part, brushed silver for the finished model, near-black edge lines.
-export const PUMP_FINISH = { iron: 0x7b8088, silver: 0xc9ced4, edge: 0x0b0d10 };
+// physical part, near-black edge lines, and for the finished model one metal
+// grade per part (see ../finish.js), light to dark by what each part is.
+export const PUMP_FINISH = {
+  iron: METAL.iron,
+  silver: METAL.silver,
+  edge: EDGE_INK,
+  parts: {
+    casing: METAL.cast,
+    impeller: METAL.bright,
+    nut: METAL.black,
+    seal: METAL.steel,
+    cover: METAL.satin,
+    bolts: METAL.dark,
+    shaft: METAL.dark,
+  },
+};
+
+// One house-finish material per part, for pumpAssembly(). options are passed
+// to every material (transparent, for a scene that fades the model in).
+export const pumpMaterials = (THREE, options = {}) =>
+  Object.fromEntries(
+    Object.entries(PUMP_FINISH.parts).map(([name, colour]) => [
+      name,
+      metal(THREE, colour, options),
+    ])
+  );
 
 // Part names in assembly order along the axis, suction end first. `bolts`
 // is a group of eight meshes; the rest are single meshes.

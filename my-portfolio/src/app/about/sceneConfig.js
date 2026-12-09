@@ -50,7 +50,7 @@ export const slides = [
       "A centrifugal pump rebuilt from a scan, shown exploded along its shaft into seven parts.",
     still: {
       src: "/images/scenes/about-reel-05.webp",
-      alt: "Centrifugal pump in exploded view along its shaft: casing, impeller, nut, mechanical seal, back cover, bolts and shaft",
+      alt: "Centrifugal pump in metal greys, in exploded view along its shaft: casing, impeller, nut, mechanical seal, back cover, bolts and shaft",
     },
   },
 ];

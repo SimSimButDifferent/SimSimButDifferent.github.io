@@ -6,7 +6,7 @@
 //                                      cloud, then the centreline and the
 //                                      Ø165, 132 and Ø120 dimensions placed
 //   03 What is delivered  6.8 -> 13.5  the model draws on in white line-work,
-//                                      turns silver, explodes along the
+//                                      takes its metal finish, explodes along the
 //                                      shaft, and each part is labelled
 // 01 is a separate animation. Moving between 01 and 02 is a quick fade cut:
 // 02 fades in on the slate pump just before the scan begins, then plays.
@@ -20,7 +20,7 @@ export const beats = [
 export const stills = [
   {
     src: "/images/scenes/reverse-engineering-01.webp",
-    alt: "Centrifugal pump in silver with black edge lines, in exploded view along its shaft, the impeller's curved vanes facing the casing",
+    alt: "Centrifugal pump in metal greys with black edge lines, in exploded view along its shaft, the impeller's curved vanes facing the casing",
   },
   {
     src: "/images/scenes/reverse-engineering-02.webp",
@@ -28,7 +28,7 @@ export const stills = [
   },
   {
     src: "/images/scenes/reverse-engineering-03.webp",
-    alt: "The rebuilt pump model in silver with black edge lines, exploded along its shaft and labelled: casing, impeller, impeller nut, mechanical seal, back cover, bolts and shaft",
+    alt: "The rebuilt pump model in metal greys with black edge lines, exploded along its shaft and labelled: casing, impeller, impeller nut, mechanical seal, back cover, bolts and shaft",
   },
 ];
 
