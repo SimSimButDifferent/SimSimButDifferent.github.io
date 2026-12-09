@@ -1,5 +1,7 @@
 # Metal finish, sitewide
 
+**Status (9 Dec 2026): built** on `claude/metal-finish` (off `siteupdate2026` after the pump merge), one commit per phase, awaiting Sim's review before merge. Decisions taken with Sim: the SolidWorks dumbbell was built first, straight in the finish; the smoke alarm is light grey plastic with the PCB kept green; everything else as written below. Departures from the text: the CAD conversion bracket went `silver`, not `steel` (steel read dull on a single part); the homepage plate's mobile still moved to its own file, `intro-plate.webp`; the liaison globe dots keep their colours as local constants; `stage.js` `tokens.render` became `tokens.glass` for the contact letters only. The CAD conversion five-bend chassis (model upgrade) is still to do, separately.
+
 **Goal:** every 3D model on the site in the house finish: shaded with edges (near-black lines on sharp edges), cool metal greys from light to dark by what each part is made of. Cyan stays for construction geometry only (dimensions, centrelines, scan planes, point clouds, section faces).
 
 **Source of truth:** `DESIGN_SYSTEM.md` §0 "3D model finish", and `src/scenes/finish.js` (grades, `metal()`, `edgeInk()`).

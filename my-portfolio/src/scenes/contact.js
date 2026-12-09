@@ -414,7 +414,7 @@ export function create({ THREE, tokens, renderer }) {
     transmission: 1,
     ior: 1.5,
     thickness: 3,
-    attenuationColor: new THREE.Color(tokens.render),
+    attenuationColor: new THREE.Color(tokens.glass),
     attenuationDistance: 90,
     specularIntensity: 1,
     envMap,
