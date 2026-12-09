@@ -47,11 +47,14 @@ const LIFT = 4; // sheet bottom above the floor
 const SHEET_Y = SHEET_H / 2 + LIFT; // world height of the sheet's centre
 
 // Drawing scale and view placement (shaft axis of each view, on the sheet).
-const G = 0.5;
-const EV = { x: -92, y: 30 };
-const SV = { x: 40, y: 30 };
+const G = 0.42;
+const EV = { x: -98, y: 26 };
+const SV = { x: 28, y: 26 };
+// Balloon positions below were set out at G 0.5 about the section's centre
+// (40, 30); BALLOON_K carries them to the current scale and place.
+const BALLOON_K = G / 0.5;
 // Isometric view, standing off the sheet, top right.
-const ISO = { x: 136, y: 70, z: 60, scale: 0.33 };
+const ISO = { x: 124, y: 62, z: 60, scale: 0.3 };
 
 // Text heights (em, mm).
 const DIM_EM = 11;
@@ -73,7 +76,9 @@ const SHOWCASE_ZOOM = 0.62;
 // off the sheet far enough to clear it as it turns.
 const SHOWCASE_SHEET = { y: 164, z: -60, lean: -30 * RAD, scale: 1.25 };
 const SHOWCASE_DIM = 0.55; // sheet brightness behind the turning part
-const SHOWCASE_MODEL = { scale: 0.4, standOff: 95, shiftLeft: 0 };
+// `at` is the turning pump's place on the sheet, clear of the border, the
+// section's flags and the bill of materials.
+const SHOWCASE_MODEL = { scale: 0.34, standOff: 95, at: { x: 124, y: 62 } };
 
 // Isometric-style orientation: turned so the suction flange and the volute
 // face the camera, then tipped towards the viewer.
@@ -224,6 +229,9 @@ export function create({ THREE, tokens, fontFamily }) {
     // A little self-light, so faces turned from the key light stay light.
     emissive: PUMP_FINISH.silver,
     emissiveIntensity: 0.1,
+    // Double-sided, as on the reverse engineering page: the discs (cover,
+    // impeller, flanges) are open shells and vanish from behind otherwise.
+    side: THREE.DoubleSide,
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
@@ -975,14 +983,16 @@ export function create({ THREE, tokens, fontFamily }) {
   ];
   const balloons = balloonSpecs.map((spec) => {
     const [fx, fy] = sheetXY(...spec.from);
-    const dx = spec.x - fx;
-    const dy = spec.y - fy;
+    const bx = SV.x + (spec.x - 40) * BALLOON_K;
+    const by = SV.y + (spec.y - 30) * BALLOON_K;
+    const dx = bx - fx;
+    const dy = by - fy;
     const length = Math.hypot(dx, dy);
     const reach = (length - BALLOON / 2) / length;
     const leader = pen(C, 1.3)
       .add([at(fx, fy), at(fx + dx * reach, fy + dy * reach)]);
     const dot = pen(C, 2.2).add(circleAt(fx, fy, 0.7));
-    const mark = place(quad(balloonTexture(spec.n), { order: 4 }), spec.x, spec.y);
+    const mark = place(quad(balloonTexture(spec.n), { order: 4 }), bx, by);
     return { leader, dot, mark };
   });
   function circleAt(cx, cy, r) {
@@ -1148,9 +1158,9 @@ export function create({ THREE, tokens, fontFamily }) {
       const lean = SHOWCASE_SHEET.lean;
       const k = SHOWCASE_SHEET.scale;
       body.position.set(
-        ISO.x * k - SHOWCASE_MODEL.shiftLeft,
-        SHOWCASE_SHEET.y + Math.cos(lean) * ISO.y * k - Math.sin(lean) * SHOWCASE_MODEL.standOff,
-        SHOWCASE_SHEET.z + Math.sin(lean) * ISO.y * k + Math.cos(lean) * SHOWCASE_MODEL.standOff
+        SHOWCASE_MODEL.at.x * k,
+        SHOWCASE_SHEET.y + Math.cos(lean) * SHOWCASE_MODEL.at.y * k - Math.sin(lean) * SHOWCASE_MODEL.standOff,
+        SHOWCASE_SHEET.z + Math.sin(lean) * SHOWCASE_MODEL.at.y * k + Math.cos(lean) * SHOWCASE_MODEL.standOff
       );
       body.scale.setScalar(SHOWCASE_MODEL.scale);
       body.rotation.set(0, spin, 0, "XYZ");
