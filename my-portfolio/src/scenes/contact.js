@@ -1,657 +1,512 @@
-// Contact page scene: the word CONTACT in clear, refractive glass letters
-// standing on the blueprint floor, each lit from inside by one cyan light
-// channel that follows the letter's stroke. Modelled on the earlier still render
-// (public/images/contact_header.png).
+// Contact page scene: "your brief arrives". The three things the page asks
+// for land on the blueprint floor on the left: a pencil sketch on paper, the
+// physical sample (raw cast iron, framed by viewfinder marks: "photos of a
+// sample") and an existing model (a cyan STEP wireframe). They slide to the
+// centre and become one part, brushed silver and shaded with edges, and a
+// card on the right lists what the client gets back. The part is the slotted
+// bracket from ./parts/bracket, as on the SolidWorks design page and the
+// homepage plate.
 //
-// It has no story and no loop. The lights rest at a steady level; when the
-// pointer moves over the word, the letter under it brightens most and its
-// neighbours a little (a gaussian falloff along the word), then everything
-// eases back when the pointer leaves. The stage renders only while step()
-// reports that the lights are still easing.
+// Played once on load by ContactScene, then held at END. A pure function of
+// time; the timing is src/lib/contactBrief.mjs:
 //
-// Letters are drawn on a 40-unit cap height with an 8-unit stroke, in the
-// XY plane, and extruded through Z.
+//   0.2-1.4   inputs arrive, labels follow
+//   2.0-3.0   inputs slide to the centre; the sketch outline lifts off
+//   2.6-3.4   centre wireframe draws in
+//   3.4-4.2   shaded faces fade in
+//   4.2-4.8   card slides in
+//   4.8-6.0   four rows tick
+//   6.4       END
 //
-// Fillets: every edge is rounded. The edges round the front and back faces
-// take FILLET; so does every corner of the outline, inside or outside, at 90
-// degrees and over. Corners sharper than 90 degrees take a smaller fillet
-// (see cornerRadius).
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { blueprintFloor } from "./stage";
+// Replaces the 2026 glass CONTACT lettering, which was the one scene with
+// cyan as a material rather than as construction geometry.
 
-const CAP = 40; // cap height
-const STROKE = 8;
-const DEPTH = 12; // extrusion through the letter
-const FILLET = 2; // outside edge radius
-const GAP = 9; // between letters
-const TUBE = 0.75; // light channel radius, one channel at mid-depth
-
-// Brightness: REST with no pointer, 1 directly under it.
-const REST = 0.45;
-const RISE = 0.15; // seconds, time constant brightening
-const FALL = 0.3; // seconds, time constant dimming
-const SETTLED = 0.001;
-const POOL = 0.8; // floor light pool strength
+import { BRACKET, cutPaths, outlineShape } from "./parts/bracket";
+import { METAL, EDGE_INK, EDGE_ANGLE, metal, edgeInk, edgeGeometry } from "./finish";
+import { stroke, setSegments } from "./lines";
+import { END, briefAt } from "@/lib/contactBrief.mjs";
 
 const RAD = Math.PI / 180;
+const WIDTH = 90; // bracket W, mm
+const SCALE = 0.78; // world units per mm for the finished part
+const INPUT_SCALE = 0.5; // the inputs are drawn smaller than the result
+const DROP = 6; // world units an input falls as it arrives
+const CARD_SLIDE = 16;
+const PAPER_W = 60;
+const SKETCH_PX = 4.6; // sketch texture px per mm
+const SKETCH_MM = (PAPER_W / 640) * SKETCH_PX; // world units per mm on the paper
 
-// ---- Letterforms -----------------------------------------------------------
-// Each letter: width; either shape(THREE) -> Shape (round letters) or an
-// outline and holes with sharp corners (straight-sided letters, filleted by
-// filletedSolid); and the centreline of its stroke as arcs and segments for
-// the light channels.
-
-const R_OUT = CAP / 2;
-const R_IN = R_OUT - STROKE;
-const R_MID = (R_OUT + R_IN) / 2;
-const C_OPEN = 42 * RAD; // half-angle of the C's opening
-
-function ringShape(THREE) {
-  const shape = new THREE.Shape();
-  shape.absarc(R_OUT, R_OUT, R_OUT, 0, Math.PI * 2, false);
-  const hole = new THREE.Path();
-  hole.absarc(R_OUT, R_OUT, R_IN, 0, Math.PI * 2, true);
-  shape.holes.push(hole);
-  return shape;
-}
-
-function cShape(THREE) {
-  const c = R_OUT;
-  const a0 = C_OPEN;
-  const a1 = Math.PI * 2 - C_OPEN;
-  const end = (a) => ({
-    x: c + R_MID * Math.cos(a),
-    y: c + R_MID * Math.sin(a),
-  });
-  const shape = new THREE.Shape();
-  shape.absarc(c, c, R_OUT, a0, a1, false);
-  const e1 = end(a1);
-  shape.absarc(e1.x, e1.y, STROKE / 2, a1, a1 + Math.PI, false);
-  shape.absarc(c, c, R_IN, a1, a0, true);
-  const e0 = end(a0);
-  shape.absarc(e0.x, e0.y, STROKE / 2, a0 + Math.PI, a0 + Math.PI * 2, false);
-  return shape;
-}
-
-// Fillet radius for an outline corner with the given angle between its two
-// edges (radians): FILLET at 90 degrees and over; under 90 the radius is cut
-// by 40% just below 90, rising to 70% at 30 degrees and sharper.
-function cornerRadius(angle) {
-  const deg = angle / RAD;
-  if (deg >= 90) return FILLET;
-  const share = Math.min(1, Math.max(0, (90 - deg) / 60));
-  return FILLET * (1 - (0.4 + 0.3 * share));
-}
-
-// ---- Filleted solids for the straight-sided letters (N, T, A) ---------------
-// ExtrudeGeometry's bevel shrinks the outline by moving each vertex, which
-// folds over itself wherever a corner fillet is smaller than the edge fillet
-// (the A's feet) and leaves the letter uneven. Instead the solid is built
-// from rings: each ring is the sharp outline offset into the material by d,
-// then filleted. Offsetting a fillet of radius r by d gives radius r - d on an
-// outside corner (sharp once d passes r) and r + d on an inside corner, about
-// the same centre, so every ring is the exact section of the filleted solid.
-
-const ARC_STEPS = 8; // segments per corner fillet
-const EDGE_STEPS = 6; // segments per quarter circle of the face-edge fillet
-const SHARP = 1e-3; // radius standing in for a sharp corner
-
-const sub = ([ax, ay], [bx, by]) => [ax - bx, ay - by];
-const unit = ([x, y]) => {
-  const l = Math.hypot(x, y);
-  return [x / l, y / l];
+// Where things sit (world units). The frame is 21:9: inputs left, part
+// centre, card right.
+const HOME = {
+  sketch: { x: -122, z: -76 },
+  sample: { x: -112, z: -18 },
+  step: { x: -58, z: -74 },
 };
-const signedArea = (loop) =>
-  loop.reduce((sum, [x1, y1], i) => {
-    const [x2, y2] = loop[(i + 1) % loop.length];
-    return sum + x1 * y2 - x2 * y1;
-  }, 0) / 2;
+const PART_X = -44;
+const CARD = { x: 60, y: 4, z: 18, w: 98 };
 
-// Per corner of a loop that has the material on its left: whether it is an
-// outside corner, the angle between its edges, and its fillet radius.
-function cornersOf(loop) {
-  const n = loop.length;
-  return loop.map((p, i) => {
-    const toPrev = unit(sub(loop[(i - 1 + n) % n], p));
-    const toNext = unit(sub(loop[(i + 1) % n], p));
-    const outside = toNext[0] * toPrev[1] - toNext[1] * toPrev[0] > 0;
-    const cos = toPrev[0] * toNext[0] + toPrev[1] * toNext[1];
-    const angle = Math.acos(Math.min(1, Math.max(-1, cos)));
-    return { outside, radius: cornerRadius(angle) };
-  });
-}
-
-// The loop offset by d into the material (on its left), corners mitred.
-function offsetLoop(loop, d) {
-  const n = loop.length;
-  return loop.map((p, i) => {
-    const e1 = unit(sub(p, loop[(i - 1 + n) % n]));
-    const e2 = unit(sub(loop[(i + 1) % n], p));
-    const n1 = [-e1[1], e1[0]];
-    const n2 = [-e2[1], e2[0]];
-    const k = d / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
-    return [p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k];
-  });
-}
-
-// One ring: the loop offset by d, each corner replaced by ARC_STEPS + 1
-// points on its fillet. Every ring of a loop has the same point count.
-function ring(loop, corners, d) {
-  const sharp = offsetLoop(loop, d);
-  const n = sharp.length;
-  const points = [];
-  sharp.forEach((p, i) => {
-    const { outside, radius } = corners[i];
-    const prev = sharp[(i - 1 + n) % n];
-    const next = sharp[(i + 1) % n];
-    const toPrev = unit(sub(prev, p));
-    const toNext = unit(sub(next, p));
-    const cos = toPrev[0] * toNext[0] + toPrev[1] * toNext[1];
-    const half = Math.acos(Math.min(1, Math.max(-1, cos))) / 2;
-    let r = outside ? Math.max(radius - d, SHARP) : radius + d;
-    // Keep each fillet within 45% of its shorter neighbouring edge.
-    const reach =
-      0.45 * Math.min(Math.hypot(...sub(prev, p)), Math.hypot(...sub(next, p)));
-    r = Math.min(r, reach * Math.tan(half));
-    const t = r / Math.tan(half);
-    const bisector = unit([toPrev[0] + toNext[0], toPrev[1] + toNext[1]]);
-    const centre = [
-      p[0] + (bisector[0] * r) / Math.sin(half),
-      p[1] + (bisector[1] * r) / Math.sin(half),
-    ];
-    const start = [p[0] + toPrev[0] * t, p[1] + toPrev[1] * t];
-    const end = [p[0] + toNext[0] * t, p[1] + toNext[1] * t];
-    const a0 = Math.atan2(start[1] - centre[1], start[0] - centre[0]);
-    let sweep = Math.atan2(end[1] - centre[1], end[0] - centre[0]) - a0;
-    // The short way round: a fillet turns through less than half a circle.
-    sweep = Math.atan2(Math.sin(sweep), Math.cos(sweep));
-    for (let k = 0; k <= ARC_STEPS; k += 1) {
-      const a = a0 + (sweep * k) / ARC_STEPS;
-      points.push([centre[0] + r * Math.cos(a), centre[1] + r * Math.sin(a)]);
-    }
-  });
-  return points;
-}
-
-// Filleted solid from an outline and its holes (sharp corners, any winding),
-// from z = 0 to DEPTH.
-function filletedSolid(THREE, outline, holes = []) {
-  // Material on the left: outline counter-clockwise, holes clockwise.
-  const outer = signedArea(outline) > 0 ? outline : [...outline].reverse();
-  const loops = [
-    outer,
-    ...holes.map((h) => (signedArea(h) < 0 ? h : [...h].reverse())),
-  ];
-  const corners = loops.map(cornersOf);
-
-  // Section levels through the depth: a quarter circle of FILLET at each
-  // face, straight between.
-  const levels = [];
-  for (let k = 0; k <= EDGE_STEPS; k += 1) {
-    const a = (k / EDGE_STEPS) * (Math.PI / 2);
-    levels.push({
-      z: FILLET * (1 - Math.cos(a)),
-      d: FILLET * (1 - Math.sin(a)),
-    });
-  }
-  for (let k = EDGE_STEPS; k >= 0; k -= 1) {
-    const a = (k / EDGE_STEPS) * (Math.PI / 2);
-    levels.push({
-      z: DEPTH - FILLET * (1 - Math.cos(a)),
-      d: FILLET * (1 - Math.sin(a)),
-    });
-  }
-
-  const positions = [];
-  const index = [];
-  const push = ([x, y], z) => {
-    positions.push(x, y, z);
-    return positions.length / 3 - 1;
-  };
-
-  // Sides: one band of quads between each pair of levels, per loop.
-  const rings = levels.map(({ z, d }) =>
-    loops.map((loop, li) => ring(loop, corners[li], d).map((p) => push(p, z))),
-  );
-  for (let i = 0; i < levels.length - 1; i += 1) {
-    loops.forEach((_, li) => {
-      const a = rings[i][li];
-      const b = rings[i + 1][li];
-      const n = a.length;
-      for (let j = 0; j < n; j += 1) {
-        const j2 = (j + 1) % n;
-        index.push(a[j], a[j2], b[j], a[j2], b[j2], b[j]);
-      }
-    });
-  }
-
-  // Flat faces, with their own vertices so their normals stay square.
-  const cap = (level, facingUp) => {
-    const { z, d } = levels[level];
-    const sections = loops.map((loop, li) => ring(loop, corners[li], d));
-    const flat = sections.flat();
-    const ids = flat.map((p) => push(p, z));
-    const triangles = THREE.ShapeUtils.triangulateShape(
-      sections[0].map(([x, y]) => new THREE.Vector2(x, y)),
-      sections.slice(1).map((h) => h.map(([x, y]) => new THREE.Vector2(x, y))),
-    );
-    triangles.forEach(([a, b, c]) => {
-      const [ax, ay] = flat[a];
-      const [bx, by] = flat[b];
-      const [cx, cy] = flat[c];
-      const ccw = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0;
-      if (ccw === facingUp) index.push(ids[a], ids[b], ids[c]);
-      else index.push(ids[a], ids[c], ids[b]);
-    });
-  };
-  cap(0, false);
-  cap(levels.length - 1, true);
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
-  geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-// A's legs run at this slope (x per unit of y).
-const A_SLOPE = 0.35;
-const A_WIDTH = 36;
-const A_BAR = 10; // underside of the crossbar
-const A_INNER = (y) => STROKE + 0.5 + A_SLOPE * y; // left leg, inner edge
-const A_APEX = (A_WIDTH - STROKE) / 2; // left end of the flat top
-const A_HOLE_TOP = (A_WIDTH / 2 - STROKE - 0.5) / A_SLOPE; // inner edges meet
-const A_BAR_TOP = A_BAR + STROKE;
-const A_OUTLINE = [
-  [0, 0],
-  [STROKE + 0.5, 0],
-  [A_INNER(A_BAR), A_BAR],
-  [A_WIDTH - A_INNER(A_BAR), A_BAR],
-  [A_WIDTH - STROKE - 0.5, 0],
-  [A_WIDTH, 0],
-  [A_APEX + STROKE, CAP],
-  [A_APEX, CAP],
-];
-const A_HOLE = [
-  [A_INNER(A_BAR_TOP), A_BAR_TOP],
-  [A_WIDTH / 2, A_HOLE_TOP],
-  [A_WIDTH - A_INNER(A_BAR_TOP), A_BAR_TOP],
+const ROWS = [
+  ["SLDPRT / SLDASM", "NATIVE MODEL"],
+  ["DFM review", "WRITTEN REPORT"],
+  ["STEP / DXF", "EXPORTS"],
+  ["PDF drawings", "DIMENSIONED"],
 ];
 
-const LETTERS = {
-  C: {
-    width: CAP,
-    shape: cShape,
-    arcs: [
-      {
-        cx: R_OUT,
-        cy: R_OUT,
-        r: R_MID,
-        from: C_OPEN,
-        to: Math.PI * 2 - C_OPEN,
-      },
-    ],
-    lines: [],
-  },
-  O: {
-    width: CAP,
-    shape: ringShape,
-    arcs: [{ cx: R_OUT, cy: R_OUT, r: R_MID, from: 0, to: Math.PI * 2 }],
-    lines: [],
-  },
-  N: {
-    width: 32,
-    outline: [
-      [0, 0],
-      [8, 0],
-      [8, 26],
-      [24, 0],
-      [32, 0],
-      [32, 40],
-      [24, 40],
-      [24, 14],
-      [8, 40],
-      [0, 40],
-    ],
-    arcs: [],
-    lines: [
-      [
-        [4, 4],
-        [4, 36],
-      ],
-      [
-        [4, 36],
-        [28, 4],
-      ],
-      [
-        [28, 4],
-        [28, 36],
-      ],
-    ],
-  },
-  T: {
-    width: 32,
-    outline: [
-      [12, 0],
-      [20, 0],
-      [20, 32],
-      [32, 32],
-      [32, 40],
-      [0, 40],
-      [0, 32],
-      [12, 32],
-    ],
-    arcs: [],
-    lines: [
-      [
-        [4, 36],
-        [28, 36],
-      ],
-      [
-        [16, 36],
-        [16, 4],
-      ],
-    ],
-  },
-  A: {
-    width: A_WIDTH,
-    outline: A_OUTLINE,
-    holes: [A_HOLE],
-    arcs: [],
-    lines: [
-      [
-        [(STROKE + 0.5) / 2 + A_SLOPE * 4, 4],
-        [A_WIDTH / 2, 35],
-      ],
-      [
-        [A_WIDTH / 2, 35],
-        [A_WIDTH - (STROKE + 0.5) / 2 - A_SLOPE * 4, 4],
-      ],
-      [
-        [(STROKE + 0.5) / 2 + A_SLOPE * 14, 14],
-        [A_WIDTH - (STROKE + 0.5) / 2 - A_SLOPE * 14, 14],
-      ],
-    ],
-  },
-};
-
-const WORD = ["C", "O", "N", "T", "A", "C", "T"];
-
-// Soft round light pool, drawn once and shared by every letter.
-function poolTexture(THREE) {
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const ctx = c.getContext("2d");
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(34, 211, 238, 0.5)");
-  g.addColorStop(0.45, "rgba(34, 211, 238, 0.14)");
-  g.addColorStop(1, "rgba(34, 211, 238, 0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const texture = new THREE.CanvasTexture(c);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+// Seeded wobble, so the sketch is the same on every load (the still frames
+// must match the canvas).
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296 - 0.5;
+  };
 }
 
-export function create({ THREE, tokens, renderer }) {
+export function create({ THREE, tokens, fontFamily }) {
   const object = new THREE.Group();
-
-  // ---- Shared resources ---------------------------------------------------
-  // The glass needs something to reflect: a neutral room, prefiltered once.
-  const pmrem = renderer ? new THREE.PMREMGenerator(renderer) : null;
-  const envMap = pmrem?.fromScene(new RoomEnvironment(), 0.04).texture ?? null;
-
-  // Clear refractive glass. Transmission samples the opaque scene behind
-  // each letter (its light channel included), so the stage draws this scene
-  // on an opaque navy background (see `background` below).
-  const glass = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    metalness: 0,
-    roughness: 0.03,
-    transmission: 1,
-    ior: 1.5,
-    thickness: 3,
-    attenuationColor: new THREE.Color(tokens.glass),
-    attenuationDistance: 90,
-    specularIntensity: 1,
-    envMap,
-    envMapIntensity: 0.6,
-  });
-
-  const pool = poolTexture(THREE);
-
-  // The glass refracts only opaque objects, and the stage's floor grid is
-  // transparent, so behind each letter it would vanish and the glass would
-  // read as smoked. This scene hides the stage floor (camera.at, floor 0)
-  // and draws its own copy with the grid made opaque: each line colour is
-  // pre-blended over the navy background, so it looks the same and shows
-  // through the glass.
-  const floor = blueprintFloor();
-  // Additive pools read brighter than blended ones: run them at POOL.
-  floor.userData.set(POOL, 0);
-  const grid = floor.children[0];
-  const navy = new THREE.Color(tokens.navy);
-  const lineColour = new THREE.Color();
-  const colours = grid.geometry.getAttribute("color");
-  for (let i = 0; i < colours.count; i += 1) {
-    const a = colours.getW(i);
-    lineColour.setRGB(colours.getX(i), colours.getY(i), colours.getZ(i));
-    lineColour.lerpColors(navy, lineColour, a);
-    colours.setXYZW(i, lineColour.r, lineColour.g, lineColour.b, 1);
-  }
-  grid.material.transparent = false;
-  grid.material.depthWrite = true;
-  // The light pools glow on the floor, so the glass must refract them too.
-  // Additive blending on a material that is not flagged transparent keeps
-  // them in the opaque pass, which is the one the glass samples.
-  const additive = (material) => {
-    material.transparent = false;
-    material.blending = THREE.AdditiveBlending;
-    material.depthWrite = false;
+  const textures = new Map();
+  const geometries = [];
+  const keep = (geometry) => {
+    geometries.push(geometry);
+    return geometry;
   };
-  floor.children.slice(1).forEach((mesh) => additive(mesh.material));
-  object.add(floor);
+  const { depth: DEPTH, thickness: THICK, fillet: FILLET } = BRACKET;
+  const half = DEPTH / 2;
 
-  // One extruded body and one set of channel geometries per letterform,
-  // shared by repeated letters (two Cs, two Ts).
-  const forms = {};
-  Object.entries(LETTERS).forEach(([key, letter]) => {
-    // Straight-sided letters get the filleted solid. C and O have no
-    // corners, so the extrusion bevel (a quarter circle of FILLET, inset by
-    // the same amount) is exact for them.
-    let body;
-    if (letter.outline) {
-      body = filletedSolid(THREE, letter.outline, letter.holes);
-    } else {
-      body = new THREE.ExtrudeGeometry(letter.shape(THREE), {
-        depth: DEPTH - 2 * FILLET,
+  // ---- Bracket geometry, centred on the origin, lying flat ---------------
+  const shape = outlineShape(THREE, WIDTH, FILLET);
+  shape.holes = cutPaths(THREE, WIDTH);
+  const centred = (geometry) =>
+    geometry.rotateX(-Math.PI / 2).translate(-WIDTH / 2, 0, 0);
+  const partGeometry = keep(
+    centred(
+      new THREE.ExtrudeGeometry(shape, {
+        depth: THICK,
+        bevelEnabled: false,
+        curveSegments: 14,
+      }),
+    ),
+  );
+  // The sample: the same part with softened, worn edges.
+  const sampleGeometry = keep(
+    centred(
+      new THREE.ExtrudeGeometry(shape, {
+        depth: THICK - 1.2,
         bevelEnabled: true,
-        bevelThickness: FILLET,
-        bevelSize: FILLET,
-        bevelOffset: -FILLET,
-        bevelSegments: EDGE_STEPS,
-        curveSegments: 24,
-      });
-      body.translate(0, 0, FILLET);
+        bevelThickness: 0.6,
+        bevelSize: 0.6,
+        bevelSegments: 2,
+        curveSegments: 14,
+      }),
+    ).translate(0, 0.6, 0),
+  );
+
+  // Wireframe segments (every edge, holes and slot walls included), sorted
+  // left to right so the centre wireframe draws in as a sweep.
+  const wirePairs = (() => {
+    const edges = new THREE.EdgesGeometry(partGeometry, EDGE_ANGLE);
+    const p = edges.attributes.position.array;
+    const pairs = [];
+    for (let i = 0; i < p.length; i += 6) {
+      pairs.push([
+        new THREE.Vector3(p[i], p[i + 1], p[i + 2]),
+        new THREE.Vector3(p[i + 3], p[i + 4], p[i + 5]),
+      ]);
     }
+    edges.dispose();
+    pairs.sort((a, b) => Math.min(a[0].x, a[1].x) - Math.min(b[0].x, b[1].x));
+    return pairs;
+  })();
+  const flat = (pairs) => pairs.flatMap(([a, b]) => [a, b]);
 
-    const channels = [];
-    letter.arcs.forEach(({ cx, cy, r, from, to }) => {
-      const arc = to - from;
-      const geometry = new THREE.TorusGeometry(r, TUBE, 10, 96, arc);
-      geometry.rotateZ(from);
-      geometry.translate(cx, cy, 0);
-      channels.push(geometry);
-      if (arc < Math.PI * 2 - 0.01) {
-        // Round ends on an open arc.
-        [from, to].forEach((a) => {
-          const cap = new THREE.SphereGeometry(TUBE, 10, 8);
-          cap.translate(cx + r * Math.cos(a), cy + r * Math.sin(a), 0);
-          channels.push(cap);
-        });
-      }
-    });
-    letter.lines.forEach(([[x1, y1], [x2, y2]]) => {
-      const length = Math.hypot(x2 - x1, y2 - y1);
-      const geometry = new THREE.CapsuleGeometry(TUBE, length, 4, 10);
-      geometry.rotateZ(Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2);
-      geometry.translate((x1 + x2) / 2, (y1 + y2) / 2, 0);
-      channels.push(geometry);
-    });
-
-    forms[key] = { body, channels };
-  });
-
-  // ---- The word -------------------------------------------------------------
-  const word = new THREE.Group();
-
-  let x = 0;
-  const letters = WORD.map((key) => {
-    const letter = LETTERS[key];
-    const form = forms[key];
-    const group = new THREE.Group();
-    group.position.x = x;
-    word.add(group);
-
-    const light = new THREE.MeshStandardMaterial({
-      color: 0x0e7490,
-      emissive: tokens.cyan,
-      emissiveIntensity: REST,
-      roughness: 0.4,
-    });
-
-    const channel = new THREE.Group();
-    channel.position.z = DEPTH / 2;
-    form.channels.forEach((geometry) =>
-      channel.add(new THREE.Mesh(geometry, light)),
-    );
-    group.add(channel);
-
-    group.add(new THREE.Mesh(form.body, glass));
-
-    // A point light inside each letter lights its own glass and the floor.
-    const lamp = new THREE.PointLight(tokens.cyan, 0, 60, 2);
-    lamp.position.set(letter.width / 2, CAP / 2, DEPTH / 2);
-    group.add(lamp);
-
-    const floorGlow = new THREE.Mesh(
-      new THREE.PlaneGeometry(letter.width * 2.2, letter.width * 2.2),
-      new THREE.MeshBasicMaterial({ map: pool, opacity: REST }),
-    );
-    additive(floorGlow.material);
-    floorGlow.rotation.x = -Math.PI / 2;
-    floorGlow.position.set(letter.width / 2, -0.2, DEPTH / 2);
-    group.add(floorGlow);
-
-    const centre = x + letter.width / 2;
-    x += letter.width + GAP;
-    return { light, lamp, floorGlow, centre, level: REST, target: REST };
-  });
-
-  const span = x - GAP;
-  const pitch = span / WORD.length;
-
-  // Centre the word on the origin, standing on the floor, and turn it so it
-  // runs away from the camera to the right, as in the render.
-  word.position.set(-span / 2, 0, -DEPTH / 2);
-  const stand = new THREE.Group();
-  stand.add(word);
-  stand.rotation.y = 28 * RAD;
-  object.add(stand);
-
-  // Brighter also means paler: at full level the channels run from cyan-400
-  // towards cyan-100, so the change reads without any bloom.
-  const restColour = new THREE.Color(tokens.cyan);
-  const hotColour = new THREE.Color(0xcffafe);
-  const apply = (entry) => {
-    const heat = (entry.level - REST) / (1 - REST);
-    entry.light.emissive.copy(restColour).lerp(hotColour, heat * 0.6);
-    entry.light.emissiveIntensity = 0.35 + entry.level * 0.65;
-    entry.lamp.intensity = entry.level * 900;
-    entry.floorGlow.material.opacity = entry.level * POOL;
+  // ---- Textures ------------------------------------------------------------
+  const canvasTexture = (key, width, height, paint) => {
+    if (textures.has(key)) return textures.get(key);
+    const c = document.createElement("canvas");
+    c.width = width;
+    c.height = height;
+    paint(c.getContext("2d"));
+    const texture = new THREE.CanvasTexture(c);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    textures.set(key, texture);
+    return texture;
   };
-  letters.forEach(apply);
 
-  // ---- Pointer --------------------------------------------------------------
-  // The pointer ray is cut with the vertical plane through the middle of the
-  // word: that gives a position along the word whether or not the pointer is
-  // over glass, so the glow moves smoothly across the gaps.
-  const plane = new THREE.Plane();
-  const hit = new THREE.Vector3();
-  const normal = new THREE.Vector3();
-  const middle = new THREE.Vector3();
-
-  function pointer(raycaster) {
-    let along = null;
-    if (raycaster) {
-      object.updateMatrixWorld(true);
-      normal.set(0, 0, 1).transformDirection(word.matrixWorld);
-      middle.set(span / 2, CAP / 2, DEPTH / 2).applyMatrix4(word.matrixWorld);
-      plane.setFromNormalAndCoplanarPoint(normal, middle);
-      if (raycaster.ray.intersectPlane(plane, hit)) {
-        word.worldToLocal(hit);
-        const inside =
-          hit.y > -CAP * 0.6 &&
-          hit.y < CAP * 1.6 &&
-          hit.x > -pitch &&
-          hit.x < span + pitch;
-        if (inside) along = hit.x;
+  // Hand-drawn top view of the bracket on a sheet of paper, with two rough
+  // dimensions. Strokes wobble and overshoot a little.
+  const sketchTexture = canvasTexture("sketch", 640, 480, (ctx) => {
+    const rand = seeded(7);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, 0, 640, 480);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const k = SKETCH_PX;
+    const ox = 320 - (WIDTH * k) / 2;
+    const oy = 230;
+    const toPx = (x, y) => [ox + x * k, oy - y * k];
+    const wobbly = (points, passes = 2) => {
+      for (let pass = 0; pass < passes; pass += 1) {
+        ctx.lineWidth = pass === 0 ? 5 : 2.4;
+        ctx.beginPath();
+        points.forEach(([x, y], i) => {
+          const [px, py] = toPx(x, y);
+          const jx = px + rand() * 3;
+          const jy = py + rand() * 3;
+          if (i === 0) ctx.moveTo(jx, jy);
+          else ctx.lineTo(jx, jy);
+        });
+        ctx.stroke();
       }
+    };
+    wobbly(shape.getPoints(10).map((v) => [v.x, v.y]).concat([[shape.getPoints(10)[0].x, shape.getPoints(10)[0].y]]));
+    cutPaths(THREE, WIDTH).forEach((path) => {
+      const pts = path.getPoints(12).map((v) => [v.x, v.y]);
+      wobbly(pts.concat([pts[0]]), 1);
+    });
+    // Dimensions: overall width under the part, depth on the right.
+    const dimY = -half - 9;
+    wobbly([[0, dimY], [WIDTH, dimY]], 1);
+    wobbly([[0, -half - 4], [0, dimY - 3]], 1);
+    wobbly([[WIDTH, -half - 4], [WIDTH, dimY - 3]], 1);
+    const dimX = WIDTH + 9;
+    wobbly([[dimX, -half], [dimX, half]], 1);
+    ctx.fillStyle = "#1e293b";
+    ctx.font = `italic 400 44px ${fontFamily}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const [tx, ty] = toPx(WIDTH / 2, dimY);
+    ctx.fillText("90", tx, ty + 8);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    const [sx, sy] = toPx(dimX, 0);
+    ctx.fillText("40", sx + 10, sy);
+    // A pencil note in the corner.
+    ctx.font = `italic 400 34px ${fontFamily}`;
+    ctx.fillText("8 thk, 2 holes + slot", 40, 52);
+  });
+
+  // Floor label: uppercase, ink, on a navy plate so it reads over the grid.
+  const labelTexture = (text) =>
+    canvasTexture(`label-${text}`, 320, 88, (ctx) => {
+      ctx.font = `600 40px ${fontFamily}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = tokens.ink;
+      ctx.fillText(text, 160, 46);
+    });
+
+  // Viewfinder corners: the sample is being photographed.
+  const finderTexture = canvasTexture("finder", 512, 320, (ctx) => {
+    ctx.strokeStyle = tokens.muted;
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    const m = 8;
+    const l = 56;
+    const corner = (x, y, dx, dy) => {
+      ctx.beginPath();
+      ctx.moveTo(x, y + dy * l);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + dx * l, y);
+      ctx.stroke();
+    };
+    corner(m, m, 1, 1);
+    corner(512 - m, m, -1, 1);
+    corner(m, 320 - m, 1, -1);
+    corner(512 - m, 320 - m, -1, -1);
+  });
+
+  // The card, in the style of the DFM and liaison report cards.
+  // Landscape, rows in two columns: the 21:9 frame is too short for a tall
+  // card at a readable size. Sub-lines are set large on purpose: they must
+  // come out at 12 CSS px or more at a 1024 px viewport.
+  const CW = 880;
+  const CH = 480;
+  const cardTexture = (ticks) =>
+    canvasTexture(`card-${ticks}`, CW, CH, (ctx) => {
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.roundRect(0, 0, CW, CH, 20);
+      ctx.fill();
+      const pad = 36;
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#475569";
+      ctx.font = `600 32px ${fontFamily}`;
+      ctx.fillText("YOUR BRIEF", pad, 66);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `300 48px ${fontFamily}`;
+      ctx.fillText("What you get back", pad, 126);
+      const gap = 24;
+      const colW = (CW - pad * 2 - gap) / 2;
+      ROWS.forEach(([main, sub], i) => {
+        const x0 = pad + (i % 2) * (colW + gap);
+        const top = 158 + Math.floor(i / 2) * 150;
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x0, top);
+        ctx.lineTo(x0 + colW, top);
+        ctx.stroke();
+        // Tick box on the left, text after it.
+        const by = top + 26;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(x0, by, 32, 32, 7);
+        ctx.stroke();
+        if (i < ticks) {
+          ctx.strokeStyle = "#0e7490";
+          ctx.lineWidth = 6;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(x0 + 7, by + 17);
+          ctx.lineTo(x0 + 13, by + 24);
+          ctx.lineTo(x0 + 26, by + 8);
+          ctx.stroke();
+        }
+        const tx = x0 + 46;
+        const fit = (font, text, max) => {
+          ctx.font = font;
+          return ctx.measureText(text).width <= max;
+        };
+        ctx.fillStyle = "#0f172a";
+        // The longest name steps down a size rather than running over.
+        const mainFont = fit(`400 40px ${fontFamily}`, main, colW - 46)
+          ? `400 40px ${fontFamily}`
+          : `400 34px ${fontFamily}`;
+        ctx.font = mainFont;
+        ctx.fillText(main, tx, top + 56);
+        ctx.fillStyle = "#475569";
+        ctx.font = `600 34px ${fontFamily}`;
+        ctx.fillText(sub, tx, top + 104);
+      });
+    });
+
+  const sprite = (parent, width, height, center = [0.5, 0.5]) => {
+    const s = new THREE.Sprite(
+      new THREE.SpriteMaterial({ transparent: true, depthTest: false }),
+    );
+    s.scale.set(width, height, 1);
+    s.center.set(...center);
+    s.renderOrder = 3;
+    parent.add(s);
+    return s;
+  };
+
+  // ---- Inputs --------------------------------------------------------------
+  // 1. Sketch: a sheet of paper lying flat, turned a little.
+  const sketch = new THREE.Group();
+  const paper = new THREE.Mesh(
+    keep(new THREE.PlaneGeometry(PAPER_W, PAPER_W * 0.75).rotateX(-Math.PI / 2)),
+    new THREE.MeshBasicMaterial({
+      map: sketchTexture,
+      transparent: true,
+      side: THREE.DoubleSide,
+    }),
+  );
+  paper.position.y = 0.4;
+  sketch.add(paper);
+  sketch.rotation.y = 8 * RAD;
+  object.add(sketch);
+
+  // 2. Sample: raw cast iron, worn edges, in viewfinder marks.
+  const sample = new THREE.Group();
+  const sampleSkin = metal(THREE, METAL.iron, {
+    roughness: 0.75,
+    metalness: 0.1,
+    emissiveIntensity: 0.04,
+    transparent: true,
+  });
+  const sampleMesh = new THREE.Mesh(sampleGeometry, sampleSkin);
+  const sampleEdges = new THREE.LineSegments(
+    keep(edgeGeometry(THREE, sampleGeometry)),
+    edgeInk(THREE, { transparent: true }),
+  );
+  sampleMesh.add(sampleEdges);
+  sampleMesh.scale.setScalar(INPUT_SCALE);
+  sampleMesh.rotation.y = -14 * RAD;
+  sample.add(sampleMesh);
+  const finder = sprite(sample, 56, 35);
+  finder.material.map = finderTexture;
+  finder.position.y = 6;
+  object.add(sample);
+
+  // 3. STEP file: the same part as a cyan wireframe, floating a little.
+  const step = new THREE.Group();
+  const stepWire = stroke(tokens.cyan, 1.6);
+  setSegments(stepWire, flat(wirePairs));
+  stepWire.scale.setScalar(INPUT_SCALE);
+  stepWire.rotation.y = 10 * RAD;
+  stepWire.position.y = 9;
+  step.add(stepWire);
+  object.add(step);
+
+  const inputs = [
+    { group: sketch, home: HOME.sketch, fade: [paper.material], text: "SKETCH" },
+    {
+      group: sample,
+      home: HOME.sample,
+      fade: [sampleSkin, sampleEdges.material, finder.material],
+      text: "SAMPLE",
+    },
+    { group: step, home: HOME.step, fade: [stepWire.material], text: "STEP FILE" },
+  ];
+  inputs.forEach((input) => {
+    const label = sprite(object, 52, 14.3);
+    label.material.map = labelTexture(input.text);
+    input.label = label;
+  });
+  // Label positions, in front of each input on the floor.
+  const LABEL_AT = {
+    SKETCH: [HOME.sketch.x, 2, HOME.sketch.z - 28],
+    SAMPLE: [HOME.sample.x, 2, HOME.sample.z + 30],
+    "STEP FILE": [HOME.step.x, 2, HOME.step.z + 24],
+  };
+
+  // ---- Outline lift: the sketch's outline rises to the centre -------------
+  const outlinePoints = (() => {
+    const pts = shape.getPoints(10).map((v) => new THREE.Vector3(v.x - WIDTH / 2, 0, -v.y));
+    pts.push(pts[0].clone());
+    return pts.slice(1).flatMap((p, i) => [pts[i], p]);
+  })();
+  const lift = stroke(tokens.cyan, 2);
+  setSegments(lift, outlinePoints);
+  object.add(lift);
+
+  // ---- The part --------------------------------------------------------------
+  const part = new THREE.Group();
+  part.scale.setScalar(SCALE);
+  part.position.x = PART_X;
+  part.rotation.y = -6 * RAD;
+  object.add(part);
+  const skin = metal(THREE, METAL.silver, { transparent: true });
+  const solid = new THREE.Mesh(partGeometry, skin);
+  const edges = new THREE.LineSegments(
+    keep(edgeGeometry(THREE, partGeometry)),
+    edgeInk(THREE, { transparent: true }),
+  );
+  solid.add(edges);
+  part.add(solid);
+  const wire = stroke(tokens.cyan, 1.8);
+  part.add(wire);
+  let wireCount = -1;
+  const cyan = new THREE.Color(tokens.cyan);
+  const ink = new THREE.Color(EDGE_INK);
+
+  // ---- Card -------------------------------------------------------------------
+  const card = sprite(object, CARD.w, CARD.w * (CH / CW), [0.5, 0]);
+  let cardTicks = -1;
+
+  // ---- Update -----------------------------------------------------------------
+  const sketchFrom = new THREE.Vector3();
+  const sketchTo = new THREE.Vector3(PART_X, THICK * SCALE + 0.2, 0);
+
+  const WIDE = {
+    target: new THREE.Vector3(-20, 16, -16),
+    distance: 262,
+    elevation: 27 * RAD,
+  };
+  const CLOSE = {
+    target: new THREE.Vector3(4, 14, 6),
+    distance: 222,
+    elevation: 24 * RAD,
+  };
+  const aim = new THREE.Vector3();
+  const smoothStep = (x) => x * x * (3 - 2 * x);
+
+  function update(t) {
+    const b = briefAt(t);
+
+    inputs.forEach((input, i) => {
+      const s = b.inputs[i];
+      const { x, z } = input.home;
+      input.group.position.set(
+        x + (PART_X - x) * s.slide,
+        s.drop * DROP,
+        z * (1 - s.slide),
+      );
+      input.group.visible = s.on > 0.001;
+      input.fade.forEach((m) => {
+        m.opacity = s.on;
+      });
+      // Shrink a little as it slides in, so it reads as merging.
+      input.group.scale.setScalar(1 - 0.25 * s.slide);
+      input.label.position.set(...LABEL_AT[input.text]);
+      input.label.material.opacity = s.label;
+      input.label.visible = s.label > 0.001;
+    });
+    // Solid iron reads wrong half-transparent over the grid: write depth only
+    // when nearly opaque.
+    sampleSkin.depthWrite = b.inputs[1].on > 0.95;
+
+    // Outline: from the paper (sketch scale, turned with it) to the part's
+    // top face.
+    const g = b.inputs[0].slide;
+    sketchFrom.set(HOME.sketch.x, 0.8, HOME.sketch.z);
+    lift.position.lerpVectors(sketchFrom, sketchTo, g);
+    lift.position.y += Math.sin(Math.PI * g) * 14;
+    lift.scale.setScalar(SKETCH_MM + (SCALE - SKETCH_MM) * g);
+    lift.rotation.y = (8 + (-6 - 8) * g) * RAD;
+    lift.material.opacity = b.outlineLift;
+    lift.visible = b.outlineLift > 0.001;
+
+    // Centre wireframe: draws in, then hands over to the shaded part.
+    const count = Math.round(wirePairs.length * b.wire);
+    if (count !== wireCount) {
+      wireCount = count;
+      setSegments(wire, flat(wirePairs.slice(0, count)));
     }
-    letters.forEach((entry) => {
-      if (along === null) {
-        entry.target = REST;
-      } else {
-        const d = (along - entry.centre) / pitch;
-        entry.target = REST + (1 - REST) * Math.exp(-d * d);
-      }
-    });
+    wire.material.color.copy(cyan).lerp(ink, b.solid);
+    wire.material.opacity = 1 - b.solid;
+    wire.visible = count > 0 && b.solid < 0.999;
+
+    skin.opacity = b.solid;
+    skin.depthWrite = b.solid > 0.95;
+    edges.material.opacity = b.solid;
+    solid.visible = b.solid > 0.001;
+
+    // Card.
+    if (b.ticks !== cardTicks) {
+      cardTicks = b.ticks;
+      card.material.map = cardTexture(b.ticks);
+      card.material.needsUpdate = true;
+    }
+    card.position.set(CARD.x + CARD_SLIDE * (1 - b.card), CARD.y, CARD.z);
+    card.material.opacity = b.card;
+    card.visible = b.card > 0.001;
   }
 
-  // Ease each letter towards its target; true while any is still moving.
-  function step(dt) {
-    let moving = false;
-    letters.forEach((entry) => {
-      const tau = entry.target > entry.level ? RISE : FALL;
-      entry.level += (entry.target - entry.level) * (1 - Math.exp(-dt / tau));
-      if (Math.abs(entry.target - entry.level) < SETTLED) {
-        entry.level = entry.target;
-      } else {
-        moving = true;
-      }
-      apply(entry);
-    });
-    return moving;
-  }
+  update(0);
 
   return {
     object,
-    update() {},
-    // Opaque page navy behind the scene, so the glass refracts navy rather
-    // than three.js's half-transparent white stand-in.
-    background: tokens.navy,
-    pointer,
-    step,
+    update,
+    end: END,
+    // Wide on the inputs at the back, then in on the part and card as the
+    // inputs merge, so the held END frame fills the banner.
     camera: {
-      target: new THREE.Vector3(0, 14, 0),
-      distance: 350,
-      elevation: 34 * RAD,
+      target: WIDE.target,
+      distance: WIDE.distance,
+      elevation: WIDE.elevation,
       swing: 0,
       period: 1,
-      // Hide the stage floor; this scene draws its own (see above).
-      at: () => ({ floor: 0 }),
+      at(t) {
+        const k = smoothStep(Math.min(Math.max((t - 2.2) / 2.2, 0), 1));
+        aim.lerpVectors(WIDE.target, CLOSE.target, k);
+        return {
+          target: aim,
+          distance: WIDE.distance + (CLOSE.distance - WIDE.distance) * k,
+          elevation: WIDE.elevation + (CLOSE.elevation - WIDE.elevation) * k,
+          azimuth: 0,
+        };
+      },
     },
     dispose() {
-      Object.values(forms).forEach(({ body, channels }) => {
-        body.dispose();
-        channels.forEach((geometry) => geometry.dispose());
-      });
-      pool.dispose();
-      envMap?.dispose();
-      pmrem?.dispose();
+      geometries.forEach((geometry) => geometry.dispose());
+      textures.forEach((texture) => texture.dispose());
+      [stepWire, lift, wire].forEach((line) => line.geometry.dispose());
     },
   };
 }
