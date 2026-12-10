@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useReducedMotion } from "framer-motion";
+import { END } from "@/lib/contactBrief.mjs";
 
-// The glass CONTACT lettering at the top of the contact page. From lg up it
-// is a three.js scene (src/scenes/contact.js) whose lights brighten under the
-// pointer; it draws only while the lights are easing or the view is moving.
+// The brief scene at the top of the contact page: a sketch, a sample and a
+// STEP file arrive, become one shaded part, and a card lists what comes back.
+// From lg up it is a three.js scene (src/scenes/contact.js) that plays once,
+// from 0 to END (src/lib/contactBrief.mjs) in real time, when it first comes
+// into view, then holds its last frame. It draws only while playing or while
+// the view is moving.
 //
 // The middle (scroll-wheel) button moves the view, as in SolidWorks: drag to
 // rotate, Ctrl + drag to pan, Shift + drag to zoom, double-click to return
@@ -29,7 +33,7 @@ const CURSORS = {
 
 const STILL = {
   src: "/images/scenes/contact-01.webp",
-  alt: "The word CONTACT in clear glass letters lit from inside by cyan light channels",
+  alt: "A pencil sketch, a cast sample and a STEP wireframe of a slotted bracket on a blueprint floor, joined into one shaded part beside a card listing native SolidWorks models, a DFM review, STEP and DXF exports, and PDF drawings",
 };
 
 export default function ContactScene() {
@@ -41,6 +45,7 @@ export default function ContactScene() {
   const [mode, setMode] = useState(null); // orbit | pan | zoom while dragging
   const dragRef = useRef(null); // { id, x, y }
   const lastPressRef = useRef({ t: 0, x: 0, y: 0 });
+  const playRef = useRef(null); // requestAnimationFrame id while playing
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -50,10 +55,34 @@ export default function ContactScene() {
     let cancelled = false;
     let starting = false;
     let sizeObserver = null;
+    let viewObserver = null;
+
+    // Play 0 -> END once, in real time, then hold the last frame.
+    const play = (handle) => {
+      let begin = null;
+      const frame = (now) => {
+        if (begin === null) begin = now;
+        const t = (now - begin) / 1000;
+        if (t >= END) {
+          handle.seek(END);
+          playRef.current = null;
+          return;
+        }
+        handle.seek(t);
+        playRef.current = requestAnimationFrame(frame);
+      };
+      playRef.current = requestAnimationFrame(frame);
+    };
 
     const stop = () => {
       sizeObserver?.disconnect();
       sizeObserver = null;
+      viewObserver?.disconnect();
+      viewObserver = null;
+      if (playRef.current !== null) {
+        cancelAnimationFrame(playRef.current);
+        playRef.current = null;
+      }
       if (handleRef.current) {
         handleRef.current.dispose();
         handleRef.current = null;
@@ -84,6 +113,17 @@ export default function ContactScene() {
         fit();
         handle.seek(0);
         setLive(true);
+        // Start the play once at least half the scene is on screen.
+        viewObserver = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            viewObserver?.disconnect();
+            viewObserver = null;
+            play(handle);
+          },
+          { threshold: 0.5 },
+        );
+        viewObserver.observe(boxRef.current);
       } catch {
         // No WebGL, or the scene chunk failed to load: stay on the still.
         stop();
@@ -139,8 +179,7 @@ export default function ContactScene() {
 
   const onPointerMove = (event) => {
     const handle = handleRef.current;
-    const box = boxRef.current;
-    if (!handle || !box) return;
+    if (!handle) return;
 
     const drag = dragRef.current;
     if (drag && drag.id === event.pointerId) {
@@ -156,22 +195,9 @@ export default function ContactScene() {
       else handle.orbit(dx, dy);
       if (next !== mode) setMode(next);
     }
-
-    const rect = box.getBoundingClientRect();
-    handle.pointer(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      -((event.clientY - rect.top) / rect.height) * 2 + 1,
-    );
   };
 
-  const onPointerLeave = () => {
-    if (!dragRef.current) handleRef.current?.pointer(null);
-  };
-
-  const onPointerCancel = (event) => {
-    endDrag(event);
-    handleRef.current?.pointer(null);
-  };
+  const onPointerCancel = (event) => endDrag(event);
 
   // Middle-click autoscroll starts on mousedown in some browsers.
   const onMouseDown = (event) => {
@@ -185,7 +211,6 @@ export default function ContactScene() {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
-        onPointerLeave={onPointerLeave}
         onPointerCancel={onPointerCancel}
         onMouseDown={onMouseDown}
         onAuxClick={(event) => event.preventDefault()}
