@@ -16,9 +16,10 @@ import { END } from "@/lib/contactBrief.mjs";
 // rotate, Ctrl + drag to pan, Shift + drag to zoom, double-click to return
 // to the default view. The wheel itself is left to scroll the page.
 //
-// The canvas is an enhancement. The still frame underneath is what the reader
-// sees while three.js loads, under prefers-reduced-motion, without WebGL, and
-// below lg.
+// The canvas is an enhancement. The still frame underneath (the END frame) is
+// what the reader sees while three.js loads, under prefers-reduced-motion,
+// without WebGL, and below lg. Below sm a 4:3 still of the part alone stands
+// in, since the banner is too short there for the card's text.
 // Two middle-button presses this close together, and this near each other,
 // count as a double-click.
 const DOUBLE_MS = 350;
@@ -29,6 +30,11 @@ const CURSORS = {
   orbit: "cursor-grabbing",
   pan: "cursor-move",
   zoom: "cursor-ns-resize",
+};
+
+const STILL_SMALL = {
+  src: "/images/scenes/contact-01-sm.webp",
+  alt: "A slotted steel bracket modelled in SolidWorks, shaded on a blueprint floor",
 };
 
 const STILL = {
@@ -214,8 +220,19 @@ export default function ContactScene() {
         onPointerCancel={onPointerCancel}
         onMouseDown={onMouseDown}
         onAuxClick={(event) => event.preventDefault()}
-        className={`relative aspect-[21/9] w-full ${mode ? CURSORS[mode] : ""}`}
+        className={`relative aspect-[4/3] w-full sm:aspect-[21/9] ${mode ? CURSORS[mode] : ""}`}
       >
+        {/* Below sm the banner is too short for the card's text, so phones
+            get a 4:3 still of the finished part alone. */}
+        <Image
+          src={STILL_SMALL.src}
+          alt={STILL_SMALL.alt}
+          width={1200}
+          height={900}
+          sizes="100vw"
+          priority
+          className="absolute inset-0 h-full w-full object-cover sm:hidden"
+        />
         <Image
           src={STILL.src}
           alt={live ? "" : STILL.alt}
@@ -224,7 +241,7 @@ export default function ContactScene() {
           height={824}
           sizes="(min-width: 1088px) 1024px, 100vw"
           priority
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ease-out-soft ${
+          className={`absolute inset-0 hidden h-full w-full object-cover transition-opacity duration-200 ease-out-soft sm:block ${
             live ? "opacity-0" : "opacity-100"
           }`}
         />
