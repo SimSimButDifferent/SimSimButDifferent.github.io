@@ -16,15 +16,15 @@ export const beats = [
 
 export const stills = [
   {
-    src: "/images/scenes/cad-file-conversion-01.webp",
+    src: "/images/scenes/cad-file-conversion-chassis-01.webp",
     alt: "Five-bend sheet-metal chassis in silver with black edge lines, showing its connector cut-out and vent slots, beside its conversion note: missing face patched, units in millimetres",
   },
   {
-    src: "/images/scenes/cad-file-conversion-02.webp",
+    src: "/images/scenes/cad-file-conversion-chassis-02.webp",
     alt: "The chassis as a .STEP file with its vented back flange missing, the gap outlined in dashed cyan",
   },
   {
-    src: "/images/scenes/cad-file-conversion-03.webp",
+    src: "/images/scenes/cad-file-conversion-chassis-03.webp",
     alt: "The chassis unfolded to a cross-shaped .DXF flat pattern with five bend lines, the connector cut-out, vent slots and fixing holes, beside the conversion note",
   },
 ];

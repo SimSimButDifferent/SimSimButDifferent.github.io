@@ -39,7 +39,7 @@ export const slides = [
     caption:
       "A five-bend sheet-metal chassis whose STEP lost a face, repaired and unfolded to a DXF flat pattern.",
     still: {
-      src: "/images/scenes/about-reel-04.webp",
+      src: "/images/scenes/about-reel-04-chassis.webp",
       alt: "Five-bend sheet-metal chassis in silver, with a connector cut-out and vent slots, beside its conversion note: missing face patched, units in millimetres",
     },
   },

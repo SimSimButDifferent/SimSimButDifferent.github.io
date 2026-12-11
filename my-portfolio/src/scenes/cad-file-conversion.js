@@ -633,7 +633,7 @@ export function create({ THREE, tokens, fontFamily }) {
       showcaseElevation: SHOWCASE_ELEVATION,
       showcaseDistance: 300,
       spinPeriod: 24,
-      // The landing still (cad-file-conversion-01) is posed at this angle, so
+      // The landing still (cad-file-conversion-chassis-01) is posed at this angle, so
       // the still hands over to the canvas without a jump.
       showcaseSpin: 0.7,
     },
