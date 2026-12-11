@@ -1,82 +1,66 @@
-// CAD file conversion scroll scene: a folded sheet-metal bracket travels
-// through two format gates. Past the STEP gate one face is missing; it is
-// flagged and patched. Past the DXF gate the bracket is a flat pattern, traced
-// once by a laser point, and the conversion note arrives. Mirrors the CAD
-// file conversion service video: same part, same labels, same values. Every
-// value is a function of t, so the scene can be scrubbed in either direction.
+// CAD file conversion scroll scene: a five-bend sheet-metal chassis travels
+// through two format gates. Past the STEP gate one face (the vented back
+// flange) is missing; it is flagged and patched. The chassis unfolds, return
+// lip first and then the four sides; past the DXF gate it is a flat pattern,
+// traced once by a laser point, and the conversion note arrives. Every value
+// is a function of t, so the scene can be scrubbed in either direction.
 //
-// The bracket holds the centre of the stage. Travel is shown by what passes
+// The chassis holds the centre of the stage. Travel is shown by what passes
 // it: the gates, and the ticks on a pair of conveyor rails under the part.
+// The part itself is in parts/chassis.js.
 //
-// Timeline (seconds, matching the video's beats at 0 / 3.0 / 6.8 / 10.6):
-//   0.0  folded silver bracket, ".SLDPRT"
-//   2.9  STEP gate sweeps through; behind it the front flange is missing and
+// Timeline (seconds; the story ends at 12.5, as the About reel expects):
+//   0.0  folded silver chassis, ".SLDPRT"
+//   3.5  STEP gate sweeps through; behind it the back flange is missing and
 //        outlined in dashed cyan; label becomes ".STEP"
-//   6.8  "Missing face" callout; the flange is patched; "Patched"
-//  10.6  flanges unfold about their bend lines; DXF gate sweeps through and
-//        leaves a white outline, ".DXF"; laser point traces the outline;
-//        conversion note ticks its two rows
+//   6.9  "Missing face" callout; the flange is patched; "Patched"
+//  10.0  return lip unfolds, then the four side flanges
+//  10.9  DXF gate sweeps through and leaves white line-work, ".DXF"; laser
+//        point traces the outline; conversion note ticks its two rows
 
 import { stroke, setSegments, setPath } from "./lines";
-import { METAL, metal, edgeInk, edgeGeometry } from "./finish";
+import { METAL, metal, edgeInk } from "./finish";
+import {
+  createChassis,
+  cutPieces,
+  segmentsAbove,
+  HEIGHT,
+  DEPTH,
+  LENGTH,
+  FLAT,
+} from "./parts/chassis";
 
-// Bracket, in millimetres. x runs along the bracket (the direction of
-// travel), z from the back flange (negative) to the front flange.
-const LENGTH = 100;
 const HALF = LENGTH / 2;
-const BASE = 50; // base depth, bend line to bend line
-const BACK = 44; // back flange height
-const FRONT = 32; // front flange height
-const THICKNESS = 2;
-// Bends: inside radius one thickness, outside two, K-factor 0.44 (the
-// neutral line sits 0.44 T in from the inside face). Outside dimensions
-// stay as above (base 50 across the flanges' outside faces, flanges 44 and
-// 32 tall from the underside); the flats are shorter by the set-back, R + T.
-const BEND_R = THICKNESS;
-const K_FACTOR = 0.44;
-const SETBACK = BEND_R + THICKNESS;
-// Bend allowance: the length of the neutral line round a 90° bend, which is
-// what each bend adds to the flat pattern.
-const BEND_ALLOWANCE = (Math.PI / 2) * (BEND_R + K_FACTOR * THICKNESS);
-// Tangent lines on the base: where each bend starts, either side of centre.
-const TANGENT = BASE / 2 - SETBACK;
-const BACK_FLAT = BACK - SETBACK;
-const FRONT_FLAT = FRONT - SETBACK;
-// Holes as { x, s, r }: s is measured from the panel's bend line (for the
-// base, from the back bend line).
-const BASE_HOLES = [
-  { x: -27, s: 25, r: 5 },
-  { x: 27, s: 25, r: 5 },
-];
-// Flange holes: s from the flange flat's start (the end of its bend).
-const BACK_HOLES = [{ x: -18, s: 27 - SETBACK, r: 4 }];
-const FRONT_HOLES = [{ x: 16, s: 16 - SETBACK, r: 4 }];
 
-// Gates: a frame across the direction of travel.
-const GATE_WIDTH = 104;
-const GATE_HEIGHT = 88;
+// Gates: a frame across the direction of travel, wide enough for the flat
+// pattern.
+const GATE_WIDTH = 136;
+const GATE_HEIGHT = 64;
 const SPEED = 100; // mm per second: how fast the gates and rail ticks pass
-const STEP_AT = 4.0; // time the STEP gate crosses the middle of the bracket
-const DXF_AT = 11.3;
+const STEP_AT = 4.0; // time the STEP gate crosses the middle of the chassis
+const DXF_AT = 11.6;
 // A cut face stops this far behind the gate plane, so the two never share a
 // plane and flicker.
 const BEHIND = 0.6;
 
 // Conveyor rails, either side of the flat pattern.
-const RAIL_Z = 86;
+const RAIL_Z = 82;
 const RAIL_REACH = 130;
 const TICK_PITCH = 26;
 const TICK_LENGTH = 7;
 
 // World units per millimetre. With the camera distances below, this keeps
-// the bracket large in frame and the floor's fade inside the canvas.
-const SCALE = 0.75;
-// Showcase only: how far the turning bracket moves left, in millimetres, so
+// the flat pattern inside the canvas and the floor's fade inside it too.
+const SCALE = 0.7;
+// Labels, the note and the laser are sized for the old 0.75 scale; this keeps
+// them the same size on screen.
+const UI = 0.75 / SCALE;
+// Showcase only: how far the turning chassis moves left, in millimetres, so
 // it clears the conversion note.
-const SHOWCASE_SHIFT = 22;
+const SHOWCASE_SHIFT = 26;
 const RAD = Math.PI / 180;
 const AZIMUTH = 28 * RAD; // story view: from the front right
-const ELEVATION = 22 * RAD;
+const ELEVATION = 26 * RAD;
 const SHOWCASE_ELEVATION = 30 * RAD;
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -87,25 +71,27 @@ const lerp = (a, b, x) => a + (b - a) * x;
 
 // Opacity of a gate at position x: it fades in and out at the ends of the
 // run, inside the reach of the floor.
-const gateFade = (x) => 1 - ramp(Math.abs(x), 78, 116);
+const gateFade = (x) => 1 - ramp(Math.abs(x), 96, 130);
+
+// The back flange's x extent (between the corner reliefs).
+const BACK_X = HALF - 4;
 
 export function paramsAt(t) {
   const stepGate = (STEP_AT - t) * SPEED;
   const dxfGate = (DXF_AT - t) * SPEED;
   const patch = easeInOut(ramp(t, 7.9, 8.5));
-  // Right-hand end of the front flange. The STEP gate removes it as it
-  // passes (from the right, the end that goes through first); the patch
-  // fills it back in from the left.
-  const flangeEnd =
-    t < 7 ? clamp(stepGate - BEHIND, -HALF, HALF) : lerp(-HALF, HALF, patch);
+  // Right-hand end of the back flange. The STEP gate removes it as it passes
+  // (from the right, the end that goes through first); the patch fills it
+  // back in from the left.
+  const backEnd = t < 7 ? stepGate - BEHIND : lerp(-BACK_X, BACK_X + 1, patch);
   return {
     travel: t * SPEED,
     stepGate,
     dxfGate,
-    flangeEnd,
+    backEnd,
     // Outline of the missing face, from this x to the right-hand end.
-    missingFrom: clamp(stepGate, -HALF, HALF),
-    missing: ramp(t, 3.45, 3.6) * (1 - ramp(t, 9.0, 9.5)),
+    missingFrom: clamp(stepGate, -BACK_X, BACK_X),
+    missing: ramp(t, 3.5, 3.65) * (1 - ramp(t, 9.0, 9.5)),
     patched: patch >= 1, // the dashed outline turns solid
     // Edge lines firm up as the part passes the STEP gate.
     edges: lerp(0.6, 1, ramp(t, 3.5, 4.5)),
@@ -117,27 +103,29 @@ export function paramsAt(t) {
       (1 - Math.abs(clamp((t - DXF_AT) / 0.2, -1, 1))),
     callout: easeOut(ramp(t, 6.9, 7.4)) * (1 - ramp(t, 9.6, 10.1)),
     calloutText: t < 8.5 ? "Missing face" : "Patched",
-    fold: 1 - easeInOut(ramp(t, 10.5, 11.0)), // 1 folded, 0 flat
-    // Right-hand end of the solid, and left-hand end of the flat outline.
-    solidEnd: clamp(dxfGate - BEHIND, -HALF, HALF),
-    outlineFrom: clamp(dxfGate, -HALF, HALF),
-    // The video's trace runs on into the loop return; here it finishes
-    // inside the last pane so the scene rests on a complete outline.
-    trace: easeInOut(ramp(t, 11.65, 12.4)),
-    laser: ramp(t, 11.55, 11.65),
-    note: easeOut(ramp(t, 11.0, 11.5)),
-    ticked: t >= 12.1 ? 2 : t >= 11.7 ? 1 : 0,
+    // Unfold: the return lip first, then the four sides (1 folded, 0 flat).
+    ret: 1 - easeInOut(ramp(t, 10.0, 10.4)),
+    sides: 1 - easeInOut(ramp(t, 10.35, 10.85)),
+    // Right-hand end of the solid, and left-hand end of the flat line-work.
+    solidEnd: dxfGate - BEHIND,
+    outlineFrom: dxfGate,
+    // The trace starts on the right, behind the gate, and finishes inside
+    // the last pane so the scene rests on a complete outline.
+    trace: easeInOut(ramp(t, 11.75, 12.45)),
+    laser: ramp(t, 11.65, 11.75),
+    note: easeOut(ramp(t, 11.3, 11.8)),
+    ticked: t >= 12.2 ? 2 : t >= 11.85 ? 1 : 0,
     rails: 1,
   };
 }
 
-// Landing loop: the finished, folded bracket and its ticked conversion note.
+// Landing loop: the finished, folded chassis and its ticked conversion note.
 const SHOWCASE = {
   travel: 0,
   stepGate: 1e4,
   dxfGate: 1e4,
-  flangeEnd: HALF,
-  missingFrom: HALF,
+  backEnd: 1e4,
+  missingFrom: BACK_X,
   missing: 0,
   patched: true,
   edges: 1,
@@ -145,9 +133,10 @@ const SHOWCASE = {
   extensionOn: 0,
   callout: 0,
   calloutText: "Patched",
-  fold: 1,
-  solidEnd: HALF,
-  outlineFrom: HALF,
+  ret: 1,
+  sides: 1,
+  solidEnd: 1e4,
+  outlineFrom: 1e4,
   trace: 0,
   laser: 0,
   note: 1,
@@ -156,7 +145,7 @@ const SHOWCASE = {
 };
 
 export function create({ THREE, tokens, fontFamily }) {
-  // object: everything. body: the bracket, which turns in the showcase. The
+  // object: everything. body: the chassis, which turns in the showcase. The
   // gates, rails, labels and conversion note stay on object.
   const object = new THREE.Group();
   object.scale.setScalar(SCALE);
@@ -207,349 +196,119 @@ export function create({ THREE, tokens, fontFamily }) {
         depthTest: false,
       })
     );
-    sprite.scale.set(52, 13, 1);
+    sprite.scale.set(52 * UI, 13 * UI, 1);
     sprite.renderOrder = 3;
     return sprite;
   }
 
-  // ---- Bracket ----------------------------------------------------------
-  // Three plates joined at two bend lines. Each is drawn in (x, s), where s
-  // runs away from the plate's bend line, and can be cut short at any x: by
-  // a gate passing through it, or by the patch filling it back in.
-
-  // Plate from x = -HALF to `end`, s = 0 to `length`. A hole wholly inside
-  // is cut out; a hole the cut passes through becomes a notch in the edge.
-  // inset trims both s ends (the base stops at the bend tangent lines).
-  function plateShape(end, length, holes, inset = 0) {
-    const shape = new THREE.Shape();
-    shape.moveTo(-HALF, inset);
-    shape.lineTo(end, inset);
-    holes
-      .filter((hole) => Math.abs(end - hole.x) < hole.r - 0.05)
-      .sort((a, b) => a.s - b.s)
-      .forEach((hole) => {
-        const angle = Math.acos((end - hole.x) / hole.r);
-        shape.lineTo(end, hole.s - hole.r * Math.sin(angle));
-        shape.absarc(hole.x, hole.s, hole.r, -angle, angle, true);
-      });
-    shape.lineTo(end, length - inset);
-    shape.lineTo(-HALF, length - inset);
-    shape.closePath();
-    holes
-      .filter((hole) => end - hole.x >= hole.r - 0.05)
-      .forEach((hole) => {
-        const path = new THREE.Path();
-        path.absarc(hole.x, hole.s, hole.r, 0, Math.PI * 2, true);
-        shape.holes.push(path);
-      });
-    return shape;
-  }
-
-  // Zinc-plated sheet, brushed silver, shaded with edges (scenes/finish.js). The plates overlap
-  // for one thickness at each bend, where their faces share a plane. They
-  // share one material, so those faces shade the same; the offset keeps the
-  // edge lines in front of the faces they sit on.
-  const skin = metal(THREE, METAL.silver, {
-    side: THREE.FrontSide,
-    // A little more self-light, so a flange's outer face does not go black
-    // as it swings down towards the floor during the unfold.
-    emissiveIntensity: 0.14,
-  });
+  // ---- Chassis ----------------------------------------------------------
+  // Two meshes: the back flange (the face the STEP export drops) and the
+  // rest. Each is rebuilt only when its folds or its cut move.
+  const chassis = createChassis(THREE);
+  // Zinc-plated sheet, brushed silver, shaded with edges (scenes/finish.js).
+  // A little more self-light, so a flange's outer face does not go dark as
+  // it swings down towards the floor during the unfold.
+  const skin = metal(THREE, METAL.silver, { emissiveIntensity: 0.14 });
   const edgeMaterial = edgeInk(THREE, { transparent: true });
 
-  // Flat-pattern line-work for one plate: white for cut edges and holes.
-  // `sides` lists which of the plate's edges are on the outside of the flat
-  // pattern: "far" (s = length), and the two ends are always included.
-  function makePlate({ length, holes, towards, sides }) {
-    // towards: -1 if s runs towards the back (negative z), +1 the front.
-    const group = new THREE.Group();
-    const solid = new THREE.Mesh(new THREE.BufferGeometry(), skin);
-    const edges = new THREE.LineSegments(
-      new THREE.BufferGeometry(),
-      edgeMaterial
-    );
-    const outline = stroke(tokens.ink, 2);
-    outline.renderOrder = 2;
-    group.add(solid, edges, outline);
-    body.add(group);
-
-    // Lay a point of the (x, s) drawing on the plate's top face.
-    const lay = (x, s) => new THREE.Vector3(x, THICKNESS, towards * s);
-
-    let builtSolid = null;
-    let builtOutline = null;
-
-    return {
-      group,
-      lay,
-      set({ end, outlineFrom, inset = 0 }) {
-        const hasSolid = end > -HALF + 0.05;
-        const solidKey = hasSolid ? `${end.toFixed(3)}:${inset.toFixed(3)}` : "none";
-        if (solidKey !== builtSolid) {
-          builtSolid = solidKey;
-          solid.geometry.dispose();
-          edges.geometry.dispose();
-          if (hasSolid) {
-            const geometry = new THREE.ExtrudeGeometry(
-              plateShape(end, length, holes, inset),
-              { depth: THICKNESS, bevelEnabled: false, curveSegments: 12 }
-            );
-            // Shape (x, s), extruded along +z, laid flat with the thickness
-            // upwards and s running the plate's way.
-            if (towards < 0) {
-              geometry.rotateX(-Math.PI / 2);
-            } else {
-              geometry.rotateX(Math.PI / 2);
-              geometry.translate(0, THICKNESS, 0);
-            }
-            solid.geometry = geometry;
-            edges.geometry = edgeGeometry(THREE, geometry, 25);
-          } else {
-            solid.geometry = new THREE.BufferGeometry();
-            edges.geometry = new THREE.BufferGeometry();
-          }
-        }
-        solid.visible = hasSolid;
-        edges.visible = hasSolid && edgeMaterial.opacity > 0.001;
-
-        const hasOutline = outlineFrom < HALF - 0.05;
-        const outlineKey = hasOutline ? `${outlineFrom.toFixed(3)}:${inset}` : "none";
-        if (outlineKey !== builtOutline) {
-          builtOutline = outlineKey;
-          const points = [];
-          if (hasOutline) {
-            const from = outlineFrom;
-            const s0 = inset;
-            const s1 = length - inset;
-            if (sides.includes("far")) {
-              points.push(lay(from, s1), lay(HALF, s1));
-            }
-            points.push(lay(HALF, s0), lay(HALF, s1));
-            if (from <= -HALF + 0.05) {
-              points.push(lay(-HALF, s0), lay(-HALF, s1));
-            }
-            holes.forEach((hole) => {
-              const steps = 40;
-              for (let i = 0; i < steps; i++) {
-                const a = (i / steps) * Math.PI * 2;
-                const b = ((i + 1) / steps) * Math.PI * 2;
-                const xa = hole.x + hole.r * Math.cos(a);
-                const xb = hole.x + hole.r * Math.cos(b);
-                if (xa < from || xb < from) continue;
-                points.push(
-                  lay(xa, hole.s + hole.r * Math.sin(a)),
-                  lay(xb, hole.s + hole.r * Math.sin(b))
-                );
-              }
-            });
-          }
-          setSegments(outline, points);
-        }
-      },
-    };
-  }
-
-  // Base: s runs from the front bend line to the back one.
-  const base = makePlate({
-    length: BASE,
-    holes: BASE_HOLES.map((hole) => ({ ...hole, s: BASE - hole.s })),
-    towards: -1,
-    sides: [],
-  });
-  base.group.position.z = BASE / 2;
-  const back = makePlate({
-    length: BACK_FLAT,
-    holes: BACK_HOLES,
-    towards: -1,
-    sides: ["far"],
-  });
-  const front = makePlate({
-    length: FRONT_FLAT,
-    holes: FRONT_HOLES,
-    towards: 1,
-    sides: ["far"],
-  });
-
-  // ---- Bends ------------------------------------------------------------
-  // Each bend is a curved strip from the base's tangent line round to the
-  // flange flat, inside radius BEND_R, through `angle` (0 flat to 90°). As it
-  // unfolds the neutral line keeps its length (the bend allowance), so the
-  // radius opens out and the strip lies flat at the full allowance: the flat
-  // pattern's true developed length. side: +1 front, -1 back.
-  const BEND_STEPS = 12;
-  const bendSkin = skin.clone();
-  bendSkin.side = THREE.DoubleSide; // winding mirrors with the side
-  function makeBend(side) {
-    const solid = new THREE.Mesh(new THREE.BufferGeometry(), bendSkin);
+  function makeSolid() {
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), skin);
     const edges = new THREE.LineSegments(new THREE.BufferGeometry(), edgeMaterial);
-    const outline = stroke(tokens.ink, 2);
-    outline.renderOrder = 2;
-    body.add(solid, edges, outline);
-
-    // Inside radius for a bend angle, keeping the neutral length.
-    const radiusAt = (angle) =>
-      angle > 1e-4 ? BEND_ALLOWANCE / angle - K_FACTOR * THICKNESS : Infinity;
-    // A point at radius rho (from the bend centre) and angle phi round the
-    // bend, at x. phi 0 is the tangent line on the base.
-    const point = (x, rho, phi, angle) => {
-      const r = radiusAt(angle);
-      if (!Number.isFinite(r)) {
-        // Flat: rho measured from the inside face, phi as a length along it.
-        const along = phi;
-        return [x, THICKNESS - (rho - 0), side * (TANGENT + along)];
-      }
-      const cy = THICKNESS + r;
-      return [x, cy - rho * Math.cos(phi), side * (TANGENT + rho * Math.sin(phi))];
-    };
-
+    body.add(mesh, edges);
     let built = null;
-    let builtOutline = null;
     return {
-      set(angle, end, outlineFrom) {
-        const has = end > -HALF + 0.05;
-        const key = has ? `${angle.toFixed(4)}:${end.toFixed(3)}` : "none";
-        if (key !== built) {
-          built = key;
-          solid.geometry.dispose();
-          edges.geometry.dispose();
-          if (has) {
-            const r = radiusAt(angle);
-            const flat = !Number.isFinite(r);
-            // Inside (rho = r) and outside (rho = r + T) faces as grids.
-            const radii = flat ? [0, THICKNESS] : [r, r + THICKNESS];
-            const phis = Array.from({ length: BEND_STEPS + 1 }, (_, i) =>
-              flat ? (BEND_ALLOWANCE * i) / BEND_STEPS : (angle * i) / BEND_STEPS
-            );
-            const positions = [];
-            const index = [];
-            const vertex = (pt) => {
-              positions.push(...pt);
-              return positions.length / 3 - 1;
-            };
-            const quad = (a, b, c, d) => index.push(a, b, c, a, c, d);
-            const at = (x, rho, phi) => point(x, rho, phi, flat ? 0 : angle);
-            radii.forEach((rho) => {
-              const row = (x) => phis.map((phi) => vertex(at(x, rho, phi)));
-              const left = row(-HALF);
-              const right = row(end);
-              for (let i = 0; i < BEND_STEPS; i++) quad(left[i], left[i + 1], right[i + 1], right[i]);
-            });
-            // End faces at x = -HALF and x = end.
-            [-HALF, end].forEach((x) => {
-              const inner = phis.map((phi) => vertex(at(x, radii[0], phi)));
-              const outer = phis.map((phi) => vertex(at(x, radii[1], phi)));
-              for (let i = 0; i < BEND_STEPS; i++) quad(inner[i], inner[i + 1], outer[i + 1], outer[i]);
-            });
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-            geometry.setIndex(index);
-            geometry.computeVertexNormals();
-            solid.geometry = geometry;
-            edges.geometry = edgeGeometry(THREE, geometry, 25);
-          } else {
-            solid.geometry = new THREE.BufferGeometry();
-            edges.geometry = new THREE.BufferGeometry();
-          }
-        }
-        solid.visible = has;
-        edges.visible = has && edgeMaterial.opacity > 0.001;
-
-        // Flat-pattern line-work: the two ends of the strip.
-        const hasOutline = outlineFrom < HALF - 0.05;
-        const outlineKey = hasOutline ? outlineFrom.toFixed(3) : "none";
-        if (outlineKey !== builtOutline) {
-          builtOutline = outlineKey;
-          const z0 = side * TANGENT;
-          const z1 = side * (TANGENT + BEND_ALLOWANCE);
-          const points = [];
-          if (hasOutline) {
-            points.push(new THREE.Vector3(HALF, THICKNESS, z0), new THREE.Vector3(HALF, THICKNESS, z1));
-            if (outlineFrom <= -HALF + 0.05) {
-              points.push(new THREE.Vector3(-HALF, THICKNESS, z0), new THREE.Vector3(-HALF, THICKNESS, z1));
-            }
-          }
-          setSegments(outline, points);
-        }
+      set(key, make) {
+        if (key === built) return;
+        built = key;
+        const { positions, normals, edges: lines } = make();
+        mesh.geometry.dispose();
+        edges.geometry.dispose();
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        g.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+        mesh.geometry = g;
+        const e = new THREE.BufferGeometry();
+        e.setAttribute("position", new THREE.Float32BufferAttribute(lines, 3));
+        edges.geometry = e;
+        mesh.visible = positions.length > 0;
+        edges.visible = lines.length > 0;
       },
-      // Put the flange's group at the end of the bend, turned with it. The
-      // flange is drawn with its underside on the group's origin, so the
-      // origin goes on the bend's outside face (the underside, continued).
-      place(group, angle) {
-        const r = radiusAt(angle);
-        if (!Number.isFinite(r)) {
-          group.position.set(0, 0, side * (TANGENT + BEND_ALLOWANCE));
-        } else {
-          const [, y, z] = point(0, r + THICKNESS, angle, angle);
-          group.position.set(0, y, z);
-        }
-        group.rotation.x = -side * angle;
+      fade(opacity) {
+        edges.visible = edges.visible && opacity > 0.001;
       },
       dispose() {
-        solid.geometry.dispose();
+        mesh.geometry.dispose();
         edges.geometry.dispose();
       },
     };
   }
-  const frontBend = makeBend(1);
-  const backBend = makeBend(-1);
+  const mainSolid = makeSolid();
+  const backSolid = makeSolid();
 
-  // Bend lines of the flat pattern: construction geometry, so dashed cyan.
-  const bends = stroke(tokens.cyan, 2, true);
-  bends.renderOrder = 2;
-  body.add(bends);
-  let builtBends = null;
-  function setBends(from) {
-    const on = from < HALF - 0.05;
-    const key = on ? from.toFixed(3) : "none";
-    if (key !== builtBends) {
-      builtBends = key;
-      setSegments(
-        bends,
-        on
-          ? [1, -1].flatMap((side) => {
-              // Middle of the bend region on the flat pattern.
-              const z = side * (TANGENT + BEND_ALLOWANCE / 2);
-              return [
-                new THREE.Vector3(HALF, THICKNESS, z),
-                new THREE.Vector3(from, THICKNESS, z),
-              ];
-            })
-          : []
-      );
+  let builtFolds = null;
+  let placed = null;
+  function setChassis(p) {
+    const foldKey = `${p.sides.toFixed(4)}:${p.ret.toFixed(4)}`;
+    if (foldKey !== builtFolds) {
+      builtFolds = foldKey;
+      placed = chassis.layout({ sides: p.sides, ret: p.ret }).placed;
     }
+    const main = Math.min(p.solidEnd, 1e3);
+    const back = Math.min(p.solidEnd, p.backEnd, 1e3);
+    mainSolid.set(`${foldKey}|${main.toFixed(2)}`, () =>
+      cutPieces(placed.filter((x) => x.part === "main"), main)
+    );
+    backSolid.set(`${foldKey}|${back.toFixed(2)}`, () =>
+      cutPieces(placed.filter((x) => x.part === "back"), back)
+    );
   }
 
-  // Outline of the missing front flange: dashed while it is missing, solid
+  // Flat-pattern line-work: white cut edges, dashed cyan bend lines. Drawn
+  // behind the DXF gate.
+  const pattern = chassis.flatPattern();
+  const outline = stroke(tokens.ink, 2);
+  outline.renderOrder = 2;
+  const bends = stroke(tokens.cyan, 2, true);
+  bends.renderOrder = 2;
+  body.add(outline, bends);
+  let builtOutline = null;
+  function setOutline(from) {
+    const key = from < FLAT.x + 1 ? from.toFixed(2) : "none";
+    if (key === builtOutline) return;
+    builtOutline = key;
+    if (key === "none") {
+      setSegments(outline, []);
+      setSegments(bends, []);
+      return;
+    }
+    setSegments(outline, segmentsAbove(pattern.cuts, from));
+    setSegments(bends, segmentsAbove(pattern.bends, from));
+  }
+
+  // Outline of the missing back flange: dashed while it is missing, solid
   // once it has been patched. Drawn on the flange's outer face.
+  const face = chassis.backFace();
   const missingDashed = stroke(tokens.cyan, 2.5, true);
   const missingSolid = stroke(tokens.cyan, 2.5);
   missingDashed.renderOrder = 2;
   missingSolid.renderOrder = 2;
-  front.group.add(missingDashed, missingSolid);
+  body.add(missingDashed, missingSolid);
   let builtMissing = null;
   function setMissing(from) {
     const key = from.toFixed(3);
     if (key === builtMissing) return;
     builtMissing = key;
-    const at = (x, s) => new THREE.Vector3(x, 0, s);
-    const points = [at(from, 0), at(HALF, 0), at(HALF, FRONT_FLAT), at(from, FRONT_FLAT)];
-    if (from <= -HALF + 0.05) points.push(at(from, 0));
+    const at = (x, y) => new THREE.Vector3(x, y, face.z);
+    const points = [at(from, face.y0), at(face.x1, face.y0), at(face.x1, face.y1), at(from, face.y1)];
+    if (from <= face.x0 + 0.05) points.push(at(from, face.y0));
     setPath(missingDashed, points);
     setPath(missingSolid, points);
   }
 
   // ---- Laser trace ------------------------------------------------------
-  // Once round the outside of the flat pattern, starting at the front left
-  // corner and running along the front edge first, as in the video.
-  const zFront = TANGENT + BEND_ALLOWANCE + FRONT_FLAT;
-  const zBack = -(TANGENT + BEND_ALLOWANCE + BACK_FLAT);
-  const corners = [
-    [-HALF, zFront],
-    [HALF, zFront],
-    [HALF, zBack],
-    [-HALF, zBack],
-    [-HALF, zFront],
-  ].map(([x, z]) => new THREE.Vector3(x, THICKNESS, z));
+  // Once round the outside of the flat pattern, from the front lip's
+  // right-hand corner, following the DXF gate from right to left.
+  const corners = pattern.perimeter;
   const legs = corners.slice(1).map((point, i) => point.distanceTo(corners[i]));
   const perimeter = legs.reduce((sum, leg) => sum + leg, 0);
 
@@ -568,7 +327,7 @@ export function create({ THREE, tokens, fontFamily }) {
       depthTest: false,
     })
   );
-  laser.scale.set(5, 5, 1);
+  laser.scale.set(5 * UI, 5 * UI, 1);
   laser.renderOrder = 4;
   body.add(laser);
 
@@ -584,7 +343,7 @@ export function create({ THREE, tokens, fontFamily }) {
     laser.position.copy(points[points.length - 1]);
   }
 
-  // ---- Gates ------------------------------------------------------------
+// ---- Gates ------------------------------------------------------------
   function makeGate(name) {
     const group = new THREE.Group();
     const half = GATE_WIDTH / 2;
@@ -611,7 +370,7 @@ export function create({ THREE, tokens, fontFamily }) {
     pane.position.y = GATE_HEIGHT / 2;
     pane.renderOrder = 1;
     const name_ = label(name);
-    name_.position.set(0, GATE_HEIGHT + 9, half - 16);
+    name_.position.set(0, GATE_HEIGHT + 10, half - 20);
     group.add(pane, frame, name_);
     object.add(group);
     return {
@@ -629,7 +388,7 @@ export function create({ THREE, tokens, fontFamily }) {
   const dxfGate = makeGate("DXF");
 
   // ---- Conveyor rails ---------------------------------------------------
-  // Two rails with ticks that pass under the bracket at the speed of the
+  // Two rails with ticks that pass under the chassis at the speed of the
   // gates. They fade out with distance, like the floor they sit on.
   const railAlpha = (x, z) =>
     Math.max(0, 1 - Math.pow((Math.hypot(x, z) * SCALE) / 86, 2));
@@ -687,12 +446,13 @@ export function create({ THREE, tokens, fontFamily }) {
 
   // ---- Labels and callout -----------------------------------------------
   const extension = label("");
-  extension.position.set(0, BACK + 24, 0);
+  extension.position.set(0, HEIGHT + 30, 0);
   object.add(extension);
 
-  // Callout on the front flange: leader from the face out to the label.
-  const calloutFrom = new THREE.Vector3(26, FRONT * 0.55, BASE / 2);
-  const calloutTo = new THREE.Vector3(74, 50, BASE / 2);
+  // Callout on the back flange: leader from the face up and out to the
+  // label, clear of the chassis.
+  const calloutFrom = new THREE.Vector3(22, HEIGHT * 0.6, -DEPTH / 2);
+  const calloutTo = new THREE.Vector3(HALF + 22, HEIGHT + 34, -DEPTH / 2);
   const leader = stroke(tokens.cyan, 1.5);
   leader.renderOrder = 3;
   const calloutLabel = label("");
@@ -757,18 +517,18 @@ export function create({ THREE, tokens, fontFamily }) {
   const note = new THREE.Sprite(
     new THREE.SpriteMaterial({ transparent: true, depthTest: false })
   );
-  note.scale.set(70.3, 75, 1); // 25% larger twice over the original 45 x 48
+  note.scale.set(70.3 * UI, 75 * UI, 1);
   note.renderOrder = 4;
   object.add(note);
 
-  // ---- State ------------------------------------------------------------
-  const target = new THREE.Vector3(0, 12, 0);
+    // ---- State ------------------------------------------------------------
+  const target = new THREE.Vector3(0, 10, 0);
   let time = 0;
   let showcaseOn = false;
   let noteIn = 0;
 
   // Hold the note in the camera's plane, at the right of the view, so it
-  // sits beside the bracket in the story view and in the showcase alike.
+  // sits beside the chassis in the story view and in the showcase alike.
   function placeNote() {
     const azimuth = showcaseOn ? 0 : AZIMUTH;
     const elevation = showcaseOn ? SHOWCASE_ELEVATION : ELEVATION;
@@ -783,8 +543,8 @@ export function create({ THREE, tokens, fontFamily }) {
       .copy(target)
       .addScaledVector(right, lerp(70, 64, noteIn))
       // Story: top right, above the flat pattern. Showcase: raised, beside
-      // the turning bracket.
-      .addScaledVector(up, showcaseOn ? 20 : 36)
+      // the turning chassis.
+      .addScaledVector(up, showcaseOn ? 20 : 42)
       .divideScalar(SCALE);
   }
 
@@ -792,19 +552,10 @@ export function create({ THREE, tokens, fontFamily }) {
     const p = showcaseOn ? SHOWCASE : paramsAt(time);
 
     edgeMaterial.opacity = p.edges;
-    const fold = (p.fold * Math.PI) / 2;
-    const frontEnd = Math.min(p.flangeEnd, p.solidEnd);
-    backBend.set(fold, p.solidEnd, p.outlineFrom);
-    frontBend.set(fold, frontEnd, p.outlineFrom);
-    backBend.place(back.group, fold);
-    frontBend.place(front.group, fold);
-
-    // The base runs between the tangent lines; the bends and flanges carry
-    // on from there.
-    base.set({ end: p.solidEnd, outlineFrom: p.outlineFrom, inset: SETBACK });
-    back.set({ end: p.solidEnd, outlineFrom: p.outlineFrom });
-    front.set({ end: frontEnd, outlineFrom: p.outlineFrom });
-    setBends(p.outlineFrom);
+    setChassis(p);
+    mainSolid.fade(p.edges);
+    backSolid.fade(p.edges);
+    setOutline(p.outlineFrom);
 
     setMissing(p.missingFrom);
     missingDashed.material.opacity = p.missing;
@@ -851,8 +602,8 @@ export function create({ THREE, tokens, fontFamily }) {
   }
 
   // Showcase view, independent of scene time: the story ends on the flat
-  // pattern, so the showcase swaps in the finished folded bracket and its
-  // ticked note, with no gates, rails or labels. `spin` turns the bracket
+  // pattern, so the showcase swaps in the finished folded chassis and its
+  // ticked note, with no gates, rails or labels. `spin` turns the chassis
   // about its centre (radians).
   function view({ spin, showcase }) {
     const on = showcase > 0.5;
@@ -860,7 +611,7 @@ export function create({ THREE, tokens, fontFamily }) {
       showcaseOn = on;
       apply();
     }
-    // Showcase: the bracket sits left of centre, clear of the conversion note.
+    // Showcase: the chassis sits left of centre, clear of the conversion note.
     body.position.x = on ? -SHOWCASE_SHIFT : 0;
     body.rotation.y = on ? spin : 0;
   }
@@ -871,26 +622,25 @@ export function create({ THREE, tokens, fontFamily }) {
     view,
     camera: {
       target,
-      distance: 280,
+      distance: 290,
       elevation: ELEVATION,
       swing: 0,
       period: 15,
-      // Story: a fixed view from the front right. The bracket holds the
+      // Story: a fixed view from the front right. The chassis holds the
       // centre while the gates and rail ticks pass. No pendulum.
       at: () => ({ azimuth: AZIMUTH }),
       // Showcase: a higher, isometric-style view; one full turn in 24 s.
       showcaseElevation: SHOWCASE_ELEVATION,
       showcaseDistance: 300,
       spinPeriod: 24,
-      // The landing still (cad-file-conversion-01) is posed at this angle, so the
-      // still hands over to the canvas without a jump.
+      // The landing still (cad-file-conversion-01) is posed at this angle, so
+      // the still hands over to the canvas without a jump.
       showcaseSpin: 0.7,
     },
     dispose() {
       textures.forEach((texture) => texture.dispose());
-      frontBend.dispose();
-      backBend.dispose();
-      bendSkin.dispose();
+      mainSolid.dispose();
+      backSolid.dispose();
     },
   };
 }
