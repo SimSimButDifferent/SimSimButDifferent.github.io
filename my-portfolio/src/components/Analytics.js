@@ -47,7 +47,7 @@ const Analytics = () => {
 
   return (
     <>
-      <Script id="google-analytics-src" async src={gtagJsSrc()} />
+      <Script id="google-analytics-src" src={gtagJsSrc()} />
       <Script id="google-analytics">{googleAnalyticsInlineScript()}</Script>
     </>
   );
