@@ -37,10 +37,10 @@ export const slides = [
     name: "CAD file conversion",
     href: "/services/cad-file-conversion",
     caption:
-      "A STEP bracket with a missing face, repaired and unfolded to a DXF flat pattern.",
+      "A five-bend sheet-metal chassis whose STEP lost a face, repaired and unfolded to a DXF flat pattern.",
     still: {
       src: "/images/scenes/about-reel-04.webp",
-      alt: "Folded sheet-metal bracket in silver beside its conversion note: missing face patched, units in millimetres",
+      alt: "Five-bend sheet-metal chassis in silver, with a connector cut-out and vent slots, beside its conversion note: missing face patched, units in millimetres",
     },
   },
   {

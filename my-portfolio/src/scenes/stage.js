@@ -28,7 +28,6 @@ export const tokens = {
   navy: 0x0f172a,
   line: 0x334155,
   // Model colours live in ./finish.js (metal greys, shaded with edges).
-  glass: 0xa9d9ee, // ice-blue tint for the contact page's glass letters only
   cut: 0x0891b2, // section faces
   cyan: 0x22d3ee, // construction geometry only
   ink: "#f8fafc",
