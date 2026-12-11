@@ -1,8 +1,8 @@
 import "@/styles/globals.css";
-import Script from "next/script";
 import { Poppins } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Analytics from "@/components/Analytics";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -36,19 +36,7 @@ export default function RootLayout({ children }) {
         <Navbar />
         {children}
         <Footer />
-        {/* Google Analytics */}
-        <Script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-FTY7N2QF09"
-        />
-        <Script id="google-analytics">
-          {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'G-FTY7N2QF09');
-          `}
-        </Script>
+        <Analytics />
       </body>
     </html>
   );

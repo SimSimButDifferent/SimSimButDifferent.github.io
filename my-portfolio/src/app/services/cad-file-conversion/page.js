@@ -146,9 +146,12 @@ export default function CadFileConversion() {
             <li className="chip">STEP</li>
             <li className="chip">IGES</li>
             <li className="chip">DXF</li>
+            <li className="chip">Parasolid</li>
+            <li className="chip">SLDPRT</li>
+            <li className="chip">SLDASM</li>
           </ul>
-          <p className="mt-6 max-w-[70ch] text-muted-inverse first-letter:uppercase">
-            opened and inspected before delivery
+          <p className="mt-6 max-w-[70ch] text-muted-inverse">
+            Opened and inspected before delivery
           </p>
         </ScrollPane>
       </ScrollScene>
