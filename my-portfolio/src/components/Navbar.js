@@ -69,6 +69,12 @@ const Navbar = () => {
             About
           </Link>
         </li>
+        {/* Below sm the bar has no room for a fifth link; Insights is in the footer there. */}
+        <li className="hidden sm:list-item">
+          <Link className="nav-link" href="/insights">
+            Insights
+          </Link>
+        </li>
         <li>
           <Link className="nav-link" href="/contact">
             Contact

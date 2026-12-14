@@ -94,6 +94,47 @@ export function contactPageSchema({ description, url }) {
   };
 }
 
+// Insights article schema: one per article, authored by Simeon and
+// published by the business.
+export function articleSchema({ title, description, url, date, updated }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: title,
+    description,
+    url: `${SITE_URL}${url}`,
+    mainEntityOfPage: `${SITE_URL}${url}`,
+    datePublished: date,
+    dateModified: updated ?? date,
+    inLanguage: "en-GB",
+    image: `${SITE_URL}/og-image.jpg`,
+    author: {
+      "@type": "Person",
+      name: "Simeon Campbell",
+      url: `${SITE_URL}/about`,
+    },
+    publisher: BUSINESS,
+  };
+}
+
+// Insights index schema: the blog and the articles listed on it.
+export function blogSchema({ description, url, posts }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: "Dream InReality Insights",
+    description,
+    url: `${SITE_URL}${url}`,
+    publisher: { "@id": BUSINESS["@id"] },
+    blogPost: posts.map((post) => ({
+      "@type": "BlogPosting",
+      headline: post.title,
+      url: `${SITE_URL}${post.url}`,
+      datePublished: post.date,
+    })),
+  };
+}
+
 // FAQ schema: for pages with a FAQ section.
 // faqs: [{ question, answer }]
 export function faqPageSchema(faqs) {
