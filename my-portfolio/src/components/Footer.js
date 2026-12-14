@@ -34,6 +34,11 @@ const Footer = () => {
               </Link>
             </li>
             <li>
+              <Link className={linkClass} href="/insights">
+                Insights
+              </Link>
+            </li>
+            <li>
               <Link className={linkClass} href="/contact">
                 Contact
               </Link>
