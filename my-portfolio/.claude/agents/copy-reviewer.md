@@ -14,6 +14,6 @@ Check every visible string (JSX text, metadata titles/descriptions, alt text, JS
 4. **Brand separation** — any mention of Siam Precision Partners / SPP is a hard failure. Thailand liaison must read as a sole trader offering.
 5. **ETP rule** — any text calling the UK–Thailand Enhanced Trade Partnership an FTA, trade deal, or implying tariff advantages is a hard failure. It is an MOU.
 6. **Typos** — spelling errors in general (the old site contained e.g. "Testemonials").
-7. **Fabrication** — client names, project names, or figures not in this approved list: Microworkshops, Bambrella/ShadeSpecialists, Halo Gym dumbbell system, trading-desk hardware visualisation. Flag anything else for the user to verify.
+7. **Fabrication** — client names, project names, or figures not in this approved list: Microworkshops, Bambrella/ShadeSpecialists, a UK gym owner's modular dumbbell system (naming the client is a hard failure), trading-desk hardware visualisation. Flag anything else for the user to verify.
 
 Output format: a numbered list grouped by file, each item marked HARD FAIL or ADVISORY, ending with a one-line verdict: "Ready to commit" or "Fix hard fails first".

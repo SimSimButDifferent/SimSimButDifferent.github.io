@@ -18,7 +18,7 @@ Sole trader consultancy site for Simeon Campbell: DFM and 3D CAD consultancy (So
 - Nouns and verbs over adjectives. Banned words: passionate, cutting-edge, solutions, unlock, elevate, seamless, world-class, leverage (as a verb).
 - Every claim concrete: what is delivered, in what file format (e.g. native SLDPRT/SLDASM, STEP, DXF, PDF drawing packs), for what kind of client.
 - Fix typos found in existing copy when rewriting (e.g. "Testemonials" → "Testimonials").
-- Testimonials: Microworkshops, Bambrella/ShadeSpecialists. Portfolio anchors: Halo Gym modular dumbbell system, trading-desk hardware visualisation. Do not invent clients, projects, or figures.
+- Testimonials: Microworkshops, Bambrella/ShadeSpecialists. Portfolio anchors: a modular dumbbell system for a UK gym owner (do not name the client), trading-desk hardware visualisation. Do not invent clients, projects, or figures.
 
 ## SEO rules
 - One page per service; each targets one primary keyword (e.g. "DFM consultancy UK", "SolidWorks design services", "3D CAD modelling services UK", "construction drawings for manufacturing").
