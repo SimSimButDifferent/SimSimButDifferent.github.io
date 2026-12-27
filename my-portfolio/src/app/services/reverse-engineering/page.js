@@ -96,7 +96,7 @@ export default function ReverseEngineering() {
             whose drawings are lost, suppliers who have disappeared, or legacy
             components that need remanufacturing or modifying. You send the
             part, measurements or scan data; you get back native SLDPRT/SLDASM
-            files, STEP exports and drawings you own outright.
+            files, STEP exports and drawings.
           </p>
           <div className="mt-8">
             <Link href="/contact" className="btn-inverse">
@@ -116,7 +116,10 @@ export default function ReverseEngineering() {
               </Link>
               .
             </li>
-            <li>You receive a quote and an agreed delivery date.</li>
+            <li>
+              You get an estimate and a target date for each section. If either
+              is going to move, you&apos;ll hear first.
+            </li>
             <li>
               Accuracy targets for the features that matter are agreed before
               modelling starts.

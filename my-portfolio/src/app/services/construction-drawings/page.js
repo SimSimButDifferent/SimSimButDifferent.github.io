@@ -123,7 +123,10 @@ export default function ConstructionDrawings() {
               </Link>{" "}
               can rebuild one from the physical part.
             </li>
-            <li>You receive a quote and an agreed delivery date.</li>
+            <li>
+              You get an estimate and a target date for each section. If either
+              is going to move, you&apos;ll hear first.
+            </li>
             <li>
               Critical dimensions, fits and finishes are agreed with you before
               the views are drawn.

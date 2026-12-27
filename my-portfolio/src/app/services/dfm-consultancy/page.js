@@ -23,12 +23,12 @@ const faqs = [
   {
     question: "How long does a DFM review take?",
     answer:
-      "It depends on part count and complexity. A delivery date is agreed with the quote before any work starts.",
+      "It depends on part count and complexity. You get an estimate and a target date before any work starts, and you'll hear first if either is going to move.",
   },
   {
     question: "Who owns the files afterwards?",
     answer:
-      "You do. Everything delivered — the report, revised native SLDPRT/SLDASM files and drawings — is yours, with no licence conditions.",
+      "The report, revised native SLDPRT/SLDASM files and drawings are sent to you to use. Ownership is agreed with you in writing before work starts.",
   },
   {
     question: "Will you sign an NDA?",
@@ -117,7 +117,10 @@ export default function DfmConsultancy() {
               </Link>
               .
             </li>
-            <li>You receive a quote and an agreed delivery date.</li>
+            <li>
+              You get an estimate and a target date for each section. If either
+              is going to move, you&apos;ll hear first.
+            </li>
             <li>
               The review runs against your chosen process and volume;
               questions are raised as they arise, not saved for the end.

@@ -33,7 +33,7 @@ const faqs = [
   {
     question: "Who owns the design files?",
     answer:
-      "You do — native files, exports and drawings, with no licence conditions.",
+      "Native files, exports and drawings are sent to you to use. Ownership is agreed with you in writing before work starts.",
   },
 ];
 
@@ -113,7 +113,10 @@ export default function SolidworksDesign() {
               </Link>
               .
             </li>
-            <li>You receive a quote and an agreed delivery date.</li>
+            <li>
+              You get an estimate and a target date for each section. If either
+              is going to move, you&apos;ll hear first.
+            </li>
             <li>
               Key dimensions and functional requirements are confirmed with
               you before modelling starts; questions are raised as they arise.

@@ -35,7 +35,7 @@ const faqs = [
   {
     question: "Who owns the images?",
     answer:
-      "You do. Use them in listings, packaging, pitches and advertising without restriction.",
+      "The images are sent to you to use in listings, packaging, pitches and advertising. Ownership is agreed with you in writing before work starts.",
   },
 ];
 
@@ -125,7 +125,10 @@ export default function PhotorealisticRendering() {
               </Link>{" "}
               builds one first.
             </li>
-            <li>You receive a quote and an agreed delivery date.</li>
+            <li>
+              You get an estimate and a target date for each section. If either
+              is going to move, you&apos;ll hear first.
+            </li>
             <li>
               Camera angles, materials and backgrounds are agreed from draft
               previews before final rendering time is spent.
