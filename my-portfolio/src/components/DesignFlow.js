@@ -150,7 +150,7 @@ export default function DesignFlow({ stages }) {
         className="relative pb-10 pt-16 text-center lg:flex lg:h-[30vh] lg:flex-col lg:justify-end lg:pt-0"
       >
         <p className="eyebrow mb-4">
-          <span className="text-accent-visual">02 · The process</span>
+          <span className="text-accent-visual">03 · The process</span>
         </p>
         <h2 id="timeline-heading" className="mb-4 text-title font-light">
           Product development timeline

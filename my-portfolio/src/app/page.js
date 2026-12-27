@@ -13,6 +13,26 @@ const description =
 
 const formats = ["SLDPRT", "SLDASM", "STEP", "DXF", "PDF"];
 
+// How a client is dealt with: each line must stay true on every job.
+const workingTerms = [
+  {
+    title: "Try it for a day",
+    text: "Pay for half a day and get a full day's work. If it's not right, walk away.",
+  },
+  {
+    title: "See where things are",
+    text: "You get a live project sheet with hours, notes and milestones. Open it whenever you like.",
+  },
+  {
+    title: "Hear about changes first",
+    text: "At 75% of the budget for each section, you get a warning and a new estimate if it's likely to go over.",
+  },
+  {
+    title: "Start with a call",
+    text: "The first 30 minutes are free.",
+  },
+];
+
 const testimonials = [
   {
     logo: "/images/mws_logo.png",
@@ -111,12 +131,15 @@ export default function Home() {
             <span
               className={`block ${headline} py-2 font-semibold text-accent-visual`}
             >
-              3D CAD models
-            </span>
-            <span className={`block ${headline}`}>
-              built for mass production
+              Your product idea,
+            </span>{" "}
+            <span className={`block max-w-xl ${headline}`}>
+              turned into files a factory can quote from.
             </span>
           </h1>
+          <p className="mt-4 max-w-xl">
+            If cost or date moves, you&apos;ll know first.
+          </p>
           <div className="mt-8">
             <Link href="/contact" className="btn-inverse">
               Send your brief
@@ -125,11 +148,30 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 02 · Intro */}
+      {/* 02 · How it works with you */}
+      <section className={`${frame} max-w-5xl`}>
+        <Eyebrow>01 · Working together</Eyebrow>
+        <h2 className="mb-8 text-title font-light">How it works with you</h2>
+        <ul className="grid gap-4 md:grid-cols-2">
+          {workingTerms.map(({ title, text }) => (
+            <li key={title} className="panel">
+              <h3 className="mb-2 text-title-sm font-semibold">{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-8">
+          <Link href="/contact" className="btn-inverse">
+            Send your brief
+          </Link>
+        </div>
+      </section>
+
+      {/* 03 · Intro */}
       <section className={`${frame} max-w-6xl`}>
         <div className="panel lg:grid lg:grid-cols-12 lg:items-center lg:gap-12">
           <div className="lg:col-span-7">
-            <Eyebrow>01 · The practice</Eyebrow>
+            <Eyebrow>02 · The practice</Eyebrow>
             <h2 className="mb-6 text-display font-light lg:text-display-lg">
               <span className="font-semibold text-accent-visual">3D CAD</span>{" "}
               Modelling Services UK
@@ -179,12 +221,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 03–10 · Product development timeline */}
+      {/* 04–11 · Product development timeline */}
       <DesignFlow stages={stages} />
 
-      {/* 11 · Services, in timeline order */}
+      {/* 12 · Services, in timeline order */}
       <section id="services" className={`${frame} max-w-7xl`}>
-        <Eyebrow>03 · Services</Eyebrow>
+        <Eyebrow>04 · Services</Eyebrow>
         <h2 className="mb-8 text-title font-light">3D CAD design services</h2>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {stages.map((stage) => (
@@ -203,9 +245,9 @@ export default function Home() {
         </ul>
       </section>
 
-      {/* 12 · Testimonials */}
+      {/* 13 · Testimonials */}
       <section className={`${frame} max-w-5xl`}>
-        <Eyebrow>04 · References</Eyebrow>
+        <Eyebrow>05 · References</Eyebrow>
         <h2 className="mb-8 text-title font-light">Testimonials</h2>
         <div className="grid gap-6 md:grid-cols-2">
           {testimonials.map((testimonial) => (
