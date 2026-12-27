@@ -20,7 +20,7 @@ The Thailand factory liaison / prototype coordination page can't be written with
 
 ## 4. Portfolio content (deferred page)
 
-When ready to build the portfolio page: write-ups and images for the **Halo Gym modular dumbbell system** and the **trading-desk hardware visualisation**.
+When ready to build the portfolio page: write-ups and images for the **modular dumbbell system for a UK gym owner** (do not name the client) and the **trading-desk hardware visualisation**.
 
 ## 5. Set your git identity (one-off)
 
