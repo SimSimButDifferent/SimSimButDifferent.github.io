@@ -117,8 +117,7 @@ export default function Privacy() {
         <Block title="How long it is kept">
           <p>
             Enquiries are kept while there is a realistic chance of working
-            together. Client files are kept while they may be needed for the
-            product. Invoices are kept for as long as tax law requires. You can
+            together. When a project is finished, client files are archived in case you need them again, unless you ask for them to be deleted. Invoices are kept for as long as tax law requires. You can
             ask for your information to be deleted sooner.
           </p>
         </Block>

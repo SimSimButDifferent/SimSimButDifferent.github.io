@@ -12,8 +12,8 @@ Confirm these match how you actually work, or tell Claude how to reword them:
 
 - An NDA is offered in the first reply to every first enquiry.
 - Ownership is agreed in writing before each job starts. Once the contract is in use, ask Claude to update the ownership answers.
-- You have access to a scanner ("measured or scanned"), and can supply 3D printed functional prototypes.
-- Every converted file is opened and inspected, and every SolidWorks delivery includes STEP.
+- Parts are measured by hand; a UK scan is arranged only when needed. Prints come from a partner, at cost. (Confirmed 28 Dec 2026.)
+- Every converted file is opened and checked, and every SolidWorks job includes STEP. (Confirmed 28 Dec 2026.)
 - The privacy page matches what you do, above all "How long it is kept" and "Who else handles it".
 - `/services/solidworks-design`: the FAQ uses an illustrative "a 400 mm version of a 300 mm part is an edit, not a redraw" example — fine if you're happy with hypothetical dimensions.
 

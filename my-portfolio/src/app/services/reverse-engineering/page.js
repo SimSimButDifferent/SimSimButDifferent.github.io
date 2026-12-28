@@ -8,7 +8,7 @@ import { serviceRoute } from "@/data/serviceRoute";
 import { beats, label, stills } from "./sceneConfig";
 
 const description =
-  "Reverse engineering for UK businesses: measured or scanned parts rebuilt as parametric SolidWorks models, with STEP exports and dimensioned PDF drawings.";
+  "Reverse engineering for UK businesses: parts measured or scanned and rebuilt as SolidWorks models, with STEP exports and dimensioned PDF drawings.";
 
 // Shared route for the "Who it is for" figure (src/data/serviceRoute.js),
 // with the clients who usually arrive at this stage.
@@ -18,7 +18,7 @@ const faqs = [
   {
     question: "Do you need the physical part?",
     answer:
-      "Usually one of: the part itself for measurement, your own measurements with photographs, or scan data (mesh files such as STL). Which is right depends on the part's complexity. Raise it in your enquiry and it gets settled before the estimate.",
+      "Usually one of: the part itself for measurement, your own measurements with photographs, or scan data (mesh files such as STL). Parts are measured by hand. If the shape needs a scanner, a scan can be arranged in the UK, with the cost agreed first. Raise it in your enquiry and it gets settled before the estimate.",
   },
   {
     question: "How accurate is the rebuilt model?",
