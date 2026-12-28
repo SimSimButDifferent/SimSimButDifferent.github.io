@@ -9,8 +9,8 @@ export const slides = [
     caption:
       "One parametric dumbbell, rebuilt at 10, 15 and 20 kg from a single driving value: its mass.",
     still: {
-      src: "/images/scenes/about-reel-01.webp",
-      alt: "Three hex dumbbells with black heads, the same model at 10, 15 and 20 kg",
+      src: "/images/scenes/about-reel-01-steel.webp",
+      alt: "Three hex dumbbells in mid-grey steel, the same model at 10, 15 and 20 kg",
     },
   },
   {

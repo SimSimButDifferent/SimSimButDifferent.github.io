@@ -15,15 +15,15 @@ export const beats = [
 
 export const stills = [
   {
-    src: "/images/scenes/solidworks-design-01.webp",
-    alt: "Three hex dumbbells, black heads on steel handles, with black edge lines, the same model at 10, 15 and 20 kg",
+    src: "/images/scenes/solidworks-design-steel-01.webp",
+    alt: "Three hex dumbbells in mid-grey steel with black edge lines, the same model at 10, 15 and 20 kg",
   },
   {
-    src: "/images/scenes/solidworks-design-02.webp",
+    src: "/images/scenes/solidworks-design-steel-02.webp",
     alt: "Hex dumbbell with a knurled handle, labelled 10 kg, beside its feature list: Sketch1, Revolve1, Cut-Extrude1, Chamfer1, Knurl1",
   },
   {
-    src: "/images/scenes/solidworks-design-03.webp",
+    src: "/images/scenes/solidworks-design-steel-03.webp",
     alt: "Family of three dumbbells rebuilt from one driving value, the mass, each labelled 10, 15 or 20 kg, the heads growing with the mass",
   },
 ];
