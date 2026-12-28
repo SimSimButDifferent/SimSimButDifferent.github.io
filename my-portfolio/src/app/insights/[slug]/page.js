@@ -33,10 +33,10 @@ export async function generateMetadata({ params }) {
       authors: ["Simeon Campbell"],
       images: [
         {
-          url: "/og-image.jpg",
+          url: "/og-dream-inreality.jpg",
           width: 1200,
           height: 630,
-          alt: "Dream InReality impossible-cube logo, rendered",
+          alt: "Dream InReality: your product idea, turned into files a factory can quote from",
         },
       ],
     },

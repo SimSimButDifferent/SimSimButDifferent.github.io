@@ -1,130 +1,139 @@
 ---
 title: What to send a factory before you ask for a quote
-description: What to send a factory before you ask for a quote: an RFQ checklist for founders, covering STEP files, drawings, materials, quantities and inspection.
-summary: STEP files, drawings, material grades, quantities, process and inspection: what to put in an RFQ pack, and what goes wrong when each one is missing.
+description: Never asked a factory for a price before? What to put in the pack: 3D files, drawings, materials, quantities and checks, with a checklist you can copy.
+summary: What a factory needs before it can give you a price you can trust, and what goes wrong when each piece is missing. Checklist included.
 date: 2026-12-14
-category: Sourcing
+category: Working with factories
 ---
 
-When you send a design to a factory in Asia for pricing, the quote you get back is only as good as the information you sent. Leave any ambiguity, and the factory will do what it wants, which isn't always what you need.
+Days before a container of 500 lamps was due to ship, customers reported that the knobs scraped.
 
-A good example comes from [Simon Berens, writing about shipping the first 500 units of his lamp, Brighter](https://www.informal.com/insights/lessons-learned-shipping-500-units-of-my-first-hardware-product). Days before the container was due to load, customers reported that the knobs scraped. The drawings the CNC sub-supplier received were missing the label for the spacing between the knobs, so the gap was 0.5 mm larger than intended, and with a thicker white powder coat, some knobs rubbed. The factory remade and recoated 1,000 knobs in the few days left before shipment.
+Simon Berens tells the story in [his account of making his first product](https://www.informal.com/insights/lessons-learned-shipping-500-units-of-my-first-hardware-product). The drawing sent to the machine shop was missing one label: the spacing between the knobs. The gap came out 0.5 mm wrong, the white coating was thicker than the black, and the knobs rubbed. The factory had to remake 1,000 of them.
 
-One missing label. A thousand replacement parts.
+One missing label. A thousand new knobs.
 
-His own lesson from it: anything you don't specify will fail to meet the implicit specification.
+A factory can only price and make what you tell it. Wherever you leave a gap, someone has to guess, and they won't always tell you they guessed. This is what to send so they don't have to.
 
-## Why a complete pack matters
+## If you don't have any of this yet
 
-An RFQ (request for quotation) is the first time the factory sees your design, and how they read it shapes everything that follows.
+That's normal. If you have an idea and a sketch, you're not ready for a firm quote, and you haven't done anything wrong. Read the list to see where you're heading, then skip to [asking for a rough price](#you-don-t-always-need-the-full-pack).
 
-- **Quotes you can compare.** If three factories each guess a different material, finish or quantity, their prices tell you nothing. The same pack gives like-for-like numbers.
-- **Fewer rounds of questions.** Every gap turns into an email, and every email costs days. One supplier replied to a prototype pack of mine overnight with nine questions, covering material, tolerances, finish, quantities, delivery and assembly.
-- **Faster turnaround.** A supplier who has what they need can price the job straight away instead of waiting on you. Expect some silence whatever you send, though: about half of my supplier enquiries never got a reply.
-- **Fewer surprises at sampling.** Most sampling surprises start with something never written down.
+## Why it's worth the effort
 
-There's often a language barrier too, but any decent manufacturer is well versed in ISO specifications and drawing standards. A tolerance like H7, an Ra surface finish, a geometric tolerance, a material grade to an EN or ISO standard: these mean the same thing in Bangkok, Ho Chi Minh City or Shenzhen as they do in the UK. A clear, standards-based drawing does most of the talking for you.
+Factories call this pack an RFQ, short for request for quotation. A complete one gets you:
 
-That said, it helps to have someone in your corner who understands how the factory works, and ideally speaks the language.
+- **Prices you can compare.** If three factories each guess a different material, their prices tell you nothing.
+- **Fewer emails.** Every gap becomes a question, and every question costs days. One supplier came back to a prototype pack of mine overnight with nine of them.
+- **Fewer surprises.** Most bad samples start with something nobody wrote down.
+
+Expect some silence whatever you send. About half of my supplier enquiries never got a reply.
+
+Language matters less than you might think. Engineering drawings follow international standards, so a properly marked tolerance or steel grade means the same in Shenzhen as it does in Sheffield.
 
 ## The checklist
 
-### 1. A STEP file for every part
+### 1. A 3D file for every part
 
-Send a neutral 3D model (STEP) for each part, named with the part number and revision, for example `BRACKET-001_RevB.step`. Don't send an STL or a render as the main file: an STL is a mesh of triangles that hole sizes can't reliably be taken from, and a render shows what a part looks like, not what it measures.
+Send a STEP file. It's a 3D format that almost any CAD system can open and measure. Name it with the part number and revision, for example `BRACKET-001_RevB.step`.
 
-> **If you skip it:** the factory remodels the part from a picture or PDF, and small errors creep in before anyone has quoted.
+Don't rely on an STL, the format used for 3D printing. It turns the shape into a mesh of small triangles, so exact sizes are lost. A rendered image is worse: it shows what the part looks like, not what it measures.
 
-### 2. A PDF drawing for every part
+> **If you skip it:** the factory rebuilds your part from a picture, and small errors creep in before anyone has quoted.
 
-The model gives the geometry; the drawing says what matters. Include critical dimensions, tolerances only where they matter, and a title block with part number, revision, material and units.
+### 2. A drawing for every part
 
-> **If you skip it:** the factory applies its own default tolerances, which may be nowhere near good enough for some features.
+The 3D file gives the shape. The drawing, sent as a PDF, says what matters: the key dimensions, the material, the revision, and the tolerances. A tolerance is how far a size can be out before the part stops working.
 
-Even a detailed drawing can leave room for interpretation. A steel supplier pointed out that my drawing gave the depth of a drilled hole but not the thread depth separately. The hole was right, but the usable thread was shorter, and the bolt stood proud. I agreed it wasn't clear and revised the drawing to show both.
+> **If you skip it:** the factory uses its own standard tolerances, which may be too loose where it counts.
+
+Even a detailed drawing can be read two ways. A steel supplier pointed out that mine gave the depth of a drilled hole, but not how deep the thread went. The hole was right, the thread was too short, and the bolt stood proud. They had a point. I changed the drawing to show both.
 
 ### 3. Material and finish
 
-Name the grade, not just the family. "Stainless steel" leaves the choice to the supplier. When I sourced stainless laser-cut parts, I specified the grade with its equivalents in the different naming systems (1.4301 / AISI 304 / SUS304), because different countries use different designations for the same material. Do the same with colour, texture, coating and cosmetic surfaces. If the order of operations matters, say so. On one prototype, parts were blackened before machining, and I had to ask for them to be machined first.
+Name the grade, not the family. "Stainless steel" leaves the choice to the supplier. Countries also use different names for closely matching grades, so give them all: 1.4301, AISI 304 and SUS304, for example.
 
-> **If you skip it:** you may get a cheaper or more available substitute, and won't find out until the parts arrive. Or a supplier assumes one for you: one trading company took several of my stainless parts to be cast iron.
+Do the same for colour, texture and coating, and mark the surfaces people will see. If the order of work matters, say so. On one prototype, my parts were blackened before they were machined. I had to ask for it the other way round.
 
-### 4. Quantities
+> **If you skip it:** you may get a cheaper substitute and only find out when the parts arrive. One company read several of my stainless parts as cast iron.
 
-Give the prototype quantity, the pilot run and the expected volume, and say which price breaks you want quoted. For the laser-cut parts, I asked for unit prices at 50, 150 and 400 pieces per part, plus a cost breakdown into material, cutting, secondary machining and finishing.
+### 4. How many you want
 
-> **If you skip it:** a price for 10 pieces looks alarming next to a price for 1,000, and you can't tell which factory is actually cheaper.
+Give three numbers: prototypes, the first production run, and what you hope to order in a year. Ask for the unit price at each. On one set of laser-cut parts, I asked for prices at 50, 150 and 400, split into material, cutting, machining and finishing.
 
-### 5. The process you expect
+> **If you skip it:** a price for 10 looks alarming beside a price for 1,000, and you can't tell which factory is cheaper.
 
-Say whether you expect CNC machining, injection moulding, sheet metal or laser cutting, or ask the factory to recommend one. In my laser-cut RFQ I also asked for design-for-manufacture comments: if a change would cut cost without affecting function, I wanted to hear about it. I'd rather change the drawing than pay for it.
+### 5. How you expect it to be made
 
-Some suppliers decline because the part doesn't suit their process. One supplier told me its die-casting machines only run aluminium alloys, and a foundry declined after reviewing my drawings because the thin sections and tolerances didn't suit its line.
+Say if you expect machining, injection moulding, laser cutting or something else. If you don't know, ask what they'd recommend. Ask too if any change would make the part cheaper without affecting how it works. It costs far less to change a drawing than a mould.
 
-> **If you skip it:** the factory picks the process that suits its machines, not necessarily your part or budget.
+A factory may say no because the part doesn't suit its machines. That's useful. One foundry turned down my drawings because the sections were too thin for its line, which is better to hear before paying than after.
 
-### 6. A bill of materials for assemblies
+> **If you skip it:** the factory picks the process that suits its machines, not always your part or your budget.
 
-For anything with more than one part, send a bill of materials (BOM) listing every part, quantity per assembly, material, and any bought-in parts and fasteners.
+### 6. A parts list
 
-> **If you skip it:** fasteners get forgotten, substituted or quoted separately later. Make sure the BOM and the drawing title blocks agree.
+If your product has more than one part, send a list of every part, how many go in each product, what it's made of, and anything bought in, such as screws. You may see this called a bill of materials, or BOM.
 
-### 7. Critical features and how they'll be checked
+> **If you skip it:** screws get forgotten, swapped, or added to the bill later.
 
-Point out the features that make or break the part, and ask how the factory will inspect them. For those laser-cut parts, thickness was functional, so I asked which thicknesses the supplier held and what mill tolerance they worked to, and to tell me if a thickness wasn't standard rather than substituting. I also asked how they would inspect the geometric tolerances, and said a first article inspection report would be needed on the first production run.
+### 7. What will be checked, and how
 
-Even then, inspection can slip. A sample steel bar I ordered at 604 mm, with tolerance only on the short side, arrived about 1.5 to 2 mm too long. The supplier explained that the technician had used a measuring tape instead of a linear measuring instrument.
+Point out the few features that make or break the part, and ask how the factory will measure them. For a first production run, ask for a first article inspection report: one finished part, measured against every dimension on the drawing.
 
-> **If you skip it:** nobody agrees on what "good" means until the samples are on the bench.
+Checks can still slip. I once had a sample steel bar arrive up to 2 mm too long. The technician had measured it with a tape.
 
-### 8. Timeline, delivery location, packaging and target price
+> **If you skip it:** nobody agrees what "good" means until the samples are on the table.
 
-Tell the factory when you need samples and production parts, where they need to go, and how they should be packed. If you have a target price, sharing it helps the factory suggest changes to reach it.
+### 8. Dates, delivery and target price
 
-> **If you skip it:** you may get a quote that assumes a lead time or packing standard that doesn't work for you.
+Say when you need samples and production parts, where they're going, and how they should be packed. If you have a target price, share it. The factory may be able to suggest a way to reach it.
 
-### One more habit: say which revision is current
+> **If you skip it:** the quote may assume a delivery date or packaging that doesn't work for you.
 
-When I sent a turned-parts RFQ, I asked suppliers to quote against the attached drawings and stated the issue date, noting that it superseded any earlier copies. If a factory has seen an older version, say clearly which one counts.
+### 9. Which version counts
 
-On an earlier prototype I kept sending updated files until the supplier asked whether this was the final version, because the re-sent files had confused them. I had to admit I'd overcomplicated things and ask them to quote the last set.
+Put the revision and date on everything, and check that the drawing and the 3D file match. If you send an update, say that it replaces the last one.
+
+I learned this by getting it wrong. I kept sending one supplier new files until they asked if this was the final version. It was a fair question.
 
 ## You don't always need the full pack
 
-The full pack is for firm, comparable quotes. If you only want a rough idea of fair value, or you're researching the market before committing to a design, send less: a STEP file, the material, a rough quantity and a clear note that you want a ballpark price only. I've done something similar, sending foundries a technical query with part descriptions and quantities while the drawings were still being finalised. One came back with rough blank prices.
+The full pack is for a firm quote. If you only want to know roughly what something might cost, send the 3D file or a dimensioned sketch, the material, a rough quantity, and a note saying you want a ballpark price.
 
-There are two cautions:
+Two cautions:
 
-- **Don't compare ballpark prices with firm quotes.** A ballpark price rests on assumptions. One foundry gave me indicative prices, then later asked me not to treat them as a firm quotation for the released specification, since finishing, lettering and inspection still had to be costed.
-- **Sharing less keeps your design closer.** Until you've chosen a supplier, you don't need to send every detail to everyone who might quote.
+- **Don't compare a ballpark with a firm quote.** One foundry gave me early prices, then asked me not to rely on them, because finishing and inspection still had to be added.
+- **Share only what's needed.** Until you've chosen a supplier, they don't all need every detail. If the idea is new, get advice on protecting it before you send it out.
 
-## Common mistakes
+## Two mistakes that cost money
 
-- **Sending only an STL or a render.** Neither gives a factory what it needs to quote accurately.
-- **Over-tolerancing.** Tight tolerances on every dimension push the price up and hide the few that matter. Tolerance what matters and let the general tolerance cover the rest.
-- **Drawings and models out of sync.** If the drawing says Rev B and the STEP file is Rev A, the factory has to guess which one is right, or quietly picks one.
-- **Not explaining what the part does.** A sentence on how it's used and what it fits with helps the factory spot problems and suggest better options.
+- **Tight tolerances everywhere.** They push the price up and hide the few that matter. Be strict where the part needs it and relaxed everywhere else.
+- **Not saying what the part does.** One sentence on how it's used helps a good factory spot a problem you've missed.
 
-## Copy-paste checklist
+## Copy this checklist
 
 ```
-RFQ CHECKLIST
+BEFORE YOU ASK FOR A QUOTE
 [ ] STEP file for each part, named with part number and revision
-[ ] PDF drawing for each part: critical dimensions, tolerances where they matter, title block with revision
-[ ] Drawing and model revisions match; current issue stated
-[ ] Material grade (with equivalents), condition/heat treatment if relevant
-[ ] Finish: colour, texture, coating, cosmetic surfaces marked, order of operations if it matters
-[ ] Quantities: prototype, pilot, annual volume, price breaks requested
-[ ] Expected process, or request for recommendation
-[ ] Bill of materials for assemblies, including bought-in parts and fasteners
-[ ] Critical features identified, with inspection requirements (e.g. first article inspection)
-[ ] Timeline, delivery location, packaging requirements, target price (optional)
-[ ] Short description of what the part does and what it fits with
-[ ] Request for DFM comments
+[ ] PDF drawing for each part: key dimensions, tolerances, material, revision
+[ ] Drawing and 3D file are the same revision
+[ ] Material grade, with its names in other countries
+[ ] Finish: colour, texture, coating, visible surfaces, order of work
+[ ] Quantities: prototypes, first run, yearly, with a price for each
+[ ] Expected process, or ask for a recommendation
+[ ] Parts list, including screws and other bought-in parts
+[ ] Features to check, and how they will be measured
+[ ] Dates, delivery address, packaging, target price if you have one
+[ ] One sentence on what the part does
+[ ] Ask: "Would any change make this cheaper to make?"
 
-BALLPARK ONLY? STEP file + material + rough quantity + "ballpark price only" note
+ONLY WANT A ROUGH PRICE?
+[ ] 3D file or dimensioned sketch, material, rough quantity
+[ ] "Ballpark price only, please"
 ```
 
-## Need a quote-ready pack?
+## Missing some of it?
 
-If you need something a factory can quote from properly, that's what I do. Dream InReality turns early ideas into production-ready CAD, drawing packs and RFQ documentation, and helps manage conversations with factories in Asia. See the [construction drawings](/services/construction-drawings) and [manufacturing liaison](/services/manufacturing-liaison-thailand-vietnam) services, or [send your brief](/contact).
+Most first-time makers are. Dream InReality turns a sketch, a sample or a model you already have into the [3D files](/services/solidworks-design), [drawings](/services/construction-drawings) and parts list on this page. On your first day, you pay for half and get the full day. If it's not right, walk away.
+
+A photo and a rough sketch are enough to [start](/contact).

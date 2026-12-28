@@ -7,7 +7,7 @@ import { formatDate, getAllPosts } from "@/lib/insights.mjs";
 
 const title = "Insights | CAD and Manufacturing Articles | Dream InReality";
 const description =
-  "Articles from a SolidWorks CAD consultant on getting parts made: RFQ packs, drawings, materials, inspection and working with factories in Asia.";
+  "Plain guides to getting your product made: what factories need before they can quote, drawings, materials, checking samples and what goes wrong.";
 
 export const metadata = {
   title,
@@ -21,10 +21,10 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-dream-inreality.jpg",
         width: 1200,
         height: 630,
-        alt: "Dream InReality impossible-cube logo, rendered",
+        alt: "Dream InReality: your product idea, turned into files a factory can quote from",
       },
     ],
   },

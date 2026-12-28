@@ -107,7 +107,7 @@ export function articleSchema({ title, description, url, date, updated }) {
     datePublished: date,
     dateModified: updated ?? date,
     inLanguage: "en-GB",
-    image: `${SITE_URL}/og-image.jpg`,
+    image: `${SITE_URL}/og-dream-inreality.jpg`,
     author: {
       "@type": "Person",
       name: "Simeon Campbell",
