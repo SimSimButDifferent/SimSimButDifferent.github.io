@@ -2,7 +2,7 @@
 title: What to send a factory before you ask for a quote
 description: Never asked a factory for a price before? What to put in the pack: 3D files, drawings, materials, quantities and checks, with a checklist you can copy.
 summary: What a factory needs before it can give you a price you can trust, and what goes wrong when each piece is missing. Checklist included.
-date: 2026-12-14
+date: 2026-12-28
 category: Working with factories
 ---
 
@@ -94,7 +94,7 @@ Say when you need samples and production parts, where they're going, and how the
 
 Put the revision and date on everything, and check that the drawing and the 3D file match. If you send an update, say that it replaces the last one.
 
-I learned this by getting it wrong. I kept sending one supplier new files until they asked if this was the final version. It was a fair question.
+I learned this by getting it wrong. I re-sent one supplier the files for every part, and they wrote back confused, asking if this was the final version. I had to tell them which set to quote from and which to delete.
 
 ## You don't always need the full pack
 
