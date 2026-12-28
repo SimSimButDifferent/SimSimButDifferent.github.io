@@ -18,7 +18,7 @@ const faqs = [
   {
     question: "Do you need the physical part?",
     answer:
-      "Usually one of: the part itself for measurement, your own measurements with photographs, or scan data (mesh files such as STL). Parts are measured by hand. If the shape needs a scanner, a scan can be arranged in the UK, with the cost agreed first. Raise it in your enquiry and it gets settled before the estimate.",
+      "Not always. If you have a pair of callipers, the part can be measured with you on a video call. You can also post it, to an address agreed with you first, or send scan data (mesh files such as STL). If the shape needs a scanner, a scan can be arranged in the UK, with the cost agreed first.",
   },
   {
     question: "How accurate is the rebuilt model?",
