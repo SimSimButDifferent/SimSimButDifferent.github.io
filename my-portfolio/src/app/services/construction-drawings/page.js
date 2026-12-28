@@ -28,12 +28,22 @@ const faqs = [
   {
     question: "What happens when the design changes?",
     answer:
-      "Drawings are produced from the parametric model, so a design revision updates the drawing views rather than requiring a redraw. Revision handling is agreed in the quote.",
+      "Drawings are produced from the parametric model, so a design revision updates the drawing views rather than requiring a redraw. How revisions are handled is agreed in the estimate.",
   },
   {
     question: "What formats are delivered?",
     answer:
       "PDF for the drawing pack, DXF for flat profiles, and the native SLDDRW drawing files with the SLDPRT/SLDASM models they reference, so any SolidWorks user can maintain them.",
+  },
+  {
+    question: "How is it charged?",
+    answer:
+      "By the day. You get an estimate for each section before it starts, and a warning at 75% if it's likely to go over. On your first day, you pay for half and get the full day.",
+  },
+  {
+    question: "Will you sign an NDA?",
+    answer:
+      "You'll be offered an NDA in the first reply to your enquiry. Rather not share the idea yet? Just say what you need.",
   },
 ];
 
@@ -49,10 +59,10 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-dream-inreality.jpg",
         width: 1200,
         height: 630,
-        alt: "Dream InReality impossible-cube logo, rendered",
+        alt: "Dream InReality: your product idea, turned into files a factory can quote from",
       },
     ],
   },
@@ -93,8 +103,7 @@ export default function ConstructionDrawings() {
           <p className="max-w-[70ch]">
             A manufacturer works from drawings, not models. This service
             turns your CAD models into dimensioned PDF drawing packs a
-            factory or workshop can quote against and build from — with
-            tolerances, weld and finish callouts, and a bill of materials.
+            factory or workshop can quote against and build from, with tolerances, weld and finish callouts, and a bill of materials.
             It is for product businesses and workshops that have a design
             and need it on paper, correctly, before a production order.
           </p>
@@ -133,8 +142,7 @@ export default function ConstructionDrawings() {
             </li>
             <li>
               You receive the PDF pack, DXF profiles and native files, with a
-              revision if your manufacturer&apos;s feedback requires one —
-              agreed in the quote.
+              revision if your manufacturer&apos;s feedback requires one. How many revisions are included is agreed in the estimate.
             </li>
           </ol>
         </ScrollPane>
@@ -188,24 +196,24 @@ export default function ConstructionDrawings() {
         </div>
       </section>
 
-      <section className="snap-frame mx-auto flex max-w-4xl flex-col justify-center px-4 py-16 sm:px-6 lg:min-h-screen">
-        <div className="panel text-center">
-          <h2 className="mb-6 text-title font-light">
+      <section className="snap-frame mx-auto flex max-w-6xl flex-col justify-center px-4 py-16 sm:px-6 lg:min-h-screen lg:py-8">
+        <div className="panel">
+          <h2 className="mb-6 text-center text-title font-light lg:mb-4">
             Frequently asked questions
           </h2>
-          <div className="divide-y divide-line">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-12">
             {faqs.map(({ question, answer }) => (
-              <div key={question} className="py-6 first:pt-0 last:pb-0">
+              <div key={question} className="border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0 lg:border-t-0 lg:py-3 lg:first:pt-3 lg:last:pb-3">
                 <h3 className="mb-2 pb-0 text-title-sm font-semibold">
                   {question}
                 </h3>
-                <p className="mx-auto max-w-[70ch] text-muted-inverse">{answer}</p>
+                <p className="max-w-[70ch] text-muted-inverse">{answer}</p>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="pt-12 text-center">
+        <div className="pt-12 text-center lg:pt-8">
           <Link href="/contact" className="btn-inverse">
             Send your model or brief
           </Link>

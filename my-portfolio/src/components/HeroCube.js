@@ -209,7 +209,7 @@ export default function HeroCube() {
 
         <Image
           src={CUTOUT}
-          alt="Impossible cube — the Dream InReality logo rendered in 3D"
+          alt="Impossible cube: the Dream InReality logo rendered in 3D"
           width={991}
           height={1200}
           priority

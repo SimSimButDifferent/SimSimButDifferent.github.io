@@ -1,10 +1,14 @@
-import Link from "next/link";
 import ContactScene from "@/components/ContactScene";
-import GoogleMap from "@/components/Map";
 import JsonLd, { contactPageSchema } from "@/components/JsonLd";
 
 const description =
-  "Contact Dream InReality about SolidWorks models, DFM reviews and PDF drawing packs for manufacture. Phone or email; based in Sellindge, Ashford, Kent.";
+  "Tell Dream InReality what you want to make. A photo and a rough sketch will do. The first 30-minute call is free, and the first reply offers an NDA.";
+
+const nextSteps = [
+  "You get a reply that offers an NDA.",
+  "You have a free 30-minute call about the product.",
+  "You get an estimate for the first section. On your first day, you pay for half and get the full day.",
+];
 
 export const metadata = {
   title: "Contact Dream InReality | 3D CAD Design Enquiries, Kent UK",
@@ -18,10 +22,10 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-dream-inreality.jpg",
         width: 1200,
         height: 630,
-        alt: "Dream InReality impossible-cube logo, rendered",
+        alt: "Dream InReality: your product idea, turned into files a factory can quote from",
       },
     ],
   },
@@ -54,39 +58,19 @@ export default function Contact() {
         <div className="mt-8 lg:mt-10 lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-8">
           <div className="lg:col-span-7">
             <p className="eyebrow mb-4">
-              <span className="text-accent-visual">Sellindge, Kent</span>
+              <span className="text-accent-visual">Start here</span>
             </p>
             <h1 className="mb-6 text-display font-light lg:text-display-lg">
-              Contact{" "}
-              <span className="font-semibold text-accent-visual sm:whitespace-nowrap">
+              Tell{" "}
+              <span className="font-semibold text-accent-visual">
                 Dream InReality
-              </span>
+              </span>{" "}
+              what you want to make
             </h1>
             <p className="max-w-[70ch]">
-              Send a sketch, photos of a sample or an existing model, and say
-              what you need back:{" "}
-              <Link href="/services/solidworks-design" className="link-inverse">
-                native SLDPRT/SLDASM models
-              </Link>
-              ,{" "}
-              <Link href="/services/dfm-consultancy" className="link-inverse">
-                a DFM review
-              </Link>
-              ,{" "}
-              <Link
-                href="/services/cad-file-conversion"
-                className="link-inverse"
-              >
-                STEP or DXF exports
-              </Link>
-              , or{" "}
-              <Link
-                href="/services/construction-drawings"
-                className="link-inverse"
-              >
-                a PDF drawing pack
-              </Link>{" "}
-              for manufacture.
+              A photo and a rough sketch will do. If you already have a sample,
+              drawings or CAD files, send those too. No need to know the file
+              types.
             </p>
 
             <address className="not-italic">
@@ -121,7 +105,7 @@ export default function Contact() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="eyebrow">Address</dt>
+                  <dt className="eyebrow">UK business address</dt>
                   <dd className="mt-1">{ADDRESS}</dd>
                 </div>
               </dl>
@@ -129,13 +113,26 @@ export default function Contact() {
 
             <div className="mt-8">
               <a href={`mailto:${EMAIL}`} className="btn-inverse">
-                Email your brief
+                Email your idea
               </a>
             </div>
           </div>
 
           <div className="mt-12 lg:col-span-5 lg:mt-0">
-            <GoogleMap address={`Dream InReality, ${ADDRESS}`} />
+            <section className="panel" aria-labelledby="next-title">
+              <h2 id="next-title" className="mb-4 text-title font-light">
+                What happens next
+              </h2>
+              <ol className="list-decimal space-y-3 pl-6 marker:text-accent-visual">
+                {nextSteps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <p className="mt-6 border-t border-line pt-6">
+                Rather not share the idea yet? Just say what you need, and the
+                first reply will include an NDA.
+              </p>
+            </section>
           </div>
         </div>
       </div>

@@ -16,7 +16,7 @@ export const stages = [
     card: {
       title: "Reverse Engineering",
       description:
-        "Measured or scanned parts rebuilt as parametric SolidWorks models — useful when drawings are lost or a legacy part needs reproducing.",
+        "Measured or scanned parts rebuilt as parametric SolidWorks models. Useful when drawings are lost or a legacy part needs reproducing.",
     },
   },
   {
@@ -119,7 +119,7 @@ export const stages = [
     number: "08",
     label: "Production",
     title: "Files to the factory",
-    body: "Models are converted to the formats the supplier's software opens and sent with the drawing pack. Factory liaison is handled on your behalf, through dreaminreality's contacts in Asia or with the manufacturer you have chosen: technical questions, prototypes and samples.",
+    body: "Models are converted to the formats the supplier's software opens and sent with the drawing pack. Factory liaison is handled on your behalf, through Dream InReality's contacts in Asia or with the manufacturer you have chosen: technical questions, prototypes and samples.",
     chips: ["STEP", "IGES", "DXF"],
     href: "/services/cad-file-conversion",
     linkText: "CAD file conversion",

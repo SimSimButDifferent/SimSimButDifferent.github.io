@@ -18,22 +18,27 @@ const faqs = [
   {
     question: "Which formats do you convert between?",
     answer:
-      "Native SolidWorks (SLDPRT/SLDASM/SLDDRW), STEP, IGES, Parasolid and DXF for flat geometry. If your supplier needs something else, ask — most requests are workable.",
+      "Native SolidWorks (SLDPRT/SLDASM/SLDDRW), STEP, IGES, Parasolid and DXF for flat geometry. If your supplier needs something else, ask. Most requests are workable.",
   },
   {
     question: "Does a converted file keep its feature history?",
     answer:
-      "No — that is a limit of the formats, not the service. Neutral formats such as STEP and IGES carry geometry only. If you need an editable parametric model from neutral geometry, that is a rebuild: see the SolidWorks design service.",
+      "No. That is a limit of the formats, not the service. Neutral formats such as STEP and IGES carry geometry only. If you need an editable parametric model from neutral geometry, that is a rebuild: see the SolidWorks design service.",
   },
   {
     question: "How do I know the conversion is good?",
     answer:
-      "Every converted file is opened and inspected before delivery — checked for missing faces, broken surfaces and scale errors, not just batch-exported and sent.",
+      "Every converted file is opened and inspected before delivery. It is checked for missing faces, broken surfaces and scale errors, not just batch-exported and sent.",
   },
   {
     question: "Can you handle a batch of files?",
     answer:
       "Yes. Send the file list with formats needed and you get a quote for the batch.",
+  },
+  {
+    question: "Will you sign an NDA?",
+    answer:
+      "You'll be offered an NDA in the first reply to your enquiry. Rather not share the idea yet? Just say what you need.",
   },
 ];
 
@@ -49,10 +54,10 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-dream-inreality.jpg",
         width: 1200,
         height: 630,
-        alt: "Dream InReality impossible-cube logo, rendered",
+        alt: "Dream InReality: your product idea, turned into files a factory can quote from",
       },
     ],
   },
@@ -91,7 +96,7 @@ export default function CadFileConversion() {
           </h1>
           <p className="max-w-[70ch]">
             Conversion between native SolidWorks formats (SLDPRT/SLDASM/SLDDRW)
-            and the neutral formats suppliers ask for — STEP, IGES, Parasolid
+            and the neutral formats suppliers ask for: STEP, IGES, Parasolid
             and DXF. Every file is opened and checked before delivery, because
             a conversion that fails on your supplier&apos;s machine means
             another round of back-and-forth before anything gets cut.
@@ -113,7 +118,7 @@ export default function CadFileConversion() {
               </Link>
               .
             </li>
-            <li>You receive a quote — for one file or a batch.</li>
+            <li>You receive a quote for one file or a batch.</li>
             <li>
               Files are converted, then opened and inspected for geometry
               errors before anything is sent back.
@@ -134,8 +139,7 @@ export default function CadFileConversion() {
               laser or plasma cutting.
             </li>
             <li>
-              A note of anything found and fixed during checking — missing
-              faces, broken surfaces, wrong units — so you know the state of
+              A note of anything found and fixed during checking (missing faces, broken surfaces, wrong units), so you know the state of
               what was sent.
             </li>
           </ul>
@@ -178,24 +182,24 @@ export default function CadFileConversion() {
         </div>
       </section>
 
-      <section className="snap-frame mx-auto flex max-w-4xl flex-col justify-center px-4 py-16 sm:px-6 lg:min-h-screen">
-        <div className="panel text-center">
-          <h2 className="mb-6 text-title font-light">
+      <section className="snap-frame mx-auto flex max-w-6xl flex-col justify-center px-4 py-16 sm:px-6 lg:min-h-screen lg:py-8">
+        <div className="panel">
+          <h2 className="mb-6 text-center text-title font-light lg:mb-4">
             Frequently asked questions
           </h2>
-          <div className="divide-y divide-line">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-12">
             {faqs.map(({ question, answer }) => (
-              <div key={question} className="py-6 first:pt-0 last:pb-0">
+              <div key={question} className="border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0 lg:border-t-0 lg:py-3 lg:first:pt-3 lg:last:pb-3">
                 <h3 className="mb-2 pb-0 text-title-sm font-semibold">
                   {question}
                 </h3>
-                <p className="mx-auto max-w-[70ch] text-muted-inverse">{answer}</p>
+                <p className="max-w-[70ch] text-muted-inverse">{answer}</p>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="pt-12 text-center">
+        <div className="pt-12 text-center lg:pt-8">
           <Link href="/contact" className="btn-inverse">
             Send your file list
           </Link>
