@@ -22,10 +22,10 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-dream-inreality.jpg",
         width: 1200,
         height: 630,
-        alt: "Dream InReality impossible-cube logo, rendered",
+        alt: "Dream InReality: your product idea, turned into files a factory can quote from",
       },
     ],
   },
@@ -120,8 +120,8 @@ export default function About() {
                 construction drawings that take a design into mass production.
               </p>
               <p>
-                Recent projects include a modular heavy-duty dumbbell system
-                for Halo Gym and hardware visualisation for a trading desk.
+                Recent projects include a modular dumbbell system for a UK gym
+                owner and hardware visualisation for a trading desk.
                 Microworkshops and Bambrella / ShadeSpecialists have both given
                 testimonials, which are on the{" "}
                 <Link href="/" className="link-inverse">

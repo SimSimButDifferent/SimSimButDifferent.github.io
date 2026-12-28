@@ -6,7 +6,7 @@ export const dynamic = "force-static";
 const BASE_URL = "https://dreaminreality.co.uk";
 
 export default function sitemap() {
-  const staticRoutes = ["", "/about", "/contact"];
+  const staticRoutes = ["", "/about", "/contact", "/privacy"];
   const routes = [...staticRoutes, ...services.map(({ slug }) => slug)];
 
   const pages = [...routes, "/insights"].map((route) => ({

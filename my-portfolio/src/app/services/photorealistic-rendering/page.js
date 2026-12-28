@@ -20,12 +20,12 @@ const faqs = [
   {
     question: "What do you need to produce renders?",
     answer:
-      "A CAD model (native SolidWorks or STEP) plus reference for materials, colours and finish — photographs of similar products work well. No model yet? SolidWorks modelling can build one from your sketch or sample first.",
+      "A CAD model (native SolidWorks or STEP) plus reference for materials, colours and finish. Photographs of similar products work well. No model yet? SolidWorks modelling can build one from your sketch or sample first.",
   },
   {
     question: "What resolution are the images?",
     answer:
-      "Sized to where they will be used — web listing, print packaging or presentation slide — and agreed in the brief. Higher-resolution re-renders of an agreed scene are straightforward because the scene is kept.",
+      "Sized to where they will be used (web listing, print packaging or presentation slide) and agreed in the brief. Higher-resolution re-renders of an agreed scene are straightforward because the scene is kept.",
   },
   {
     question: "Can I get colour and material variants?",
@@ -35,7 +35,17 @@ const faqs = [
   {
     question: "Who owns the images?",
     answer:
-      "You do. Use them in listings, packaging, pitches and advertising without restriction.",
+      "The images are sent to you to use in listings, packaging, pitches and advertising. Ownership is agreed with you in writing before work starts.",
+  },
+  {
+    question: "How is it charged?",
+    answer:
+      "By the day. You get an estimate for each section before it starts, and a warning at 75% if it's likely to go over. On your first day, you pay for half and get the full day.",
+  },
+  {
+    question: "Will you sign an NDA?",
+    answer:
+      "You'll be offered an NDA in the first reply to your enquiry. Rather not share the idea yet? Just say what you need.",
   },
 ];
 
@@ -51,10 +61,10 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-dream-inreality.jpg",
         width: 1200,
         height: 630,
-        alt: "Dream InReality impossible-cube logo, rendered",
+        alt: "Dream InReality: your product idea, turned into files a factory can quote from",
       },
     ],
   },
@@ -91,7 +101,7 @@ export default function PhotorealisticRendering() {
           </h1>
           <p className="max-w-[70ch]">
             High-resolution product images rendered directly from your CAD
-            model — before a single unit exists. Product businesses use
+            model, before a single unit exists. Product businesses use
             them for online listings, packaging artwork, investor pitches
             and pre-launch marketing, with material and colour variants
             covered from the same scene.
@@ -125,7 +135,10 @@ export default function PhotorealisticRendering() {
               </Link>{" "}
               builds one first.
             </li>
-            <li>You receive a quote and an agreed delivery date.</li>
+            <li>
+              You get an estimate and a target date for each section. If either
+              is going to move, you&apos;ll hear first.
+            </li>
             <li>
               Camera angles, materials and backgrounds are agreed from draft
               previews before final rendering time is spent.
@@ -188,18 +201,18 @@ export default function PhotorealisticRendering() {
         </div>
       </section>
 
-      <section className="snap-frame mx-auto flex max-w-4xl flex-col justify-center px-4 py-16 sm:px-6 lg:min-h-screen">
-        <div className="panel text-center">
-          <h2 className="mb-6 text-title font-light">
+      <section className="snap-frame mx-auto flex max-w-6xl flex-col justify-center px-4 py-16 sm:px-6 lg:min-h-screen lg:py-8">
+        <div className="panel">
+          <h2 className="mb-6 text-center text-title font-light lg:mb-4">
             Frequently asked questions
           </h2>
-          <div className="divide-y divide-line">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-12">
             {faqs.map(({ question, answer }) => (
-              <div key={question} className="py-6 first:pt-0 last:pb-0">
+              <div key={question} className="border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0 lg:border-t-0 lg:py-3 lg:first:pt-3 lg:last:pb-3">
                 <h3 className="mb-2 pb-0 text-title-sm font-semibold">
                   {question}
                 </h3>
-                <p className="mx-auto max-w-[70ch] text-muted-inverse">
+                <p className="max-w-[70ch] text-muted-inverse">
                   {answer}
                 </p>
               </div>
@@ -207,7 +220,7 @@ export default function PhotorealisticRendering() {
           </div>
         </div>
 
-        <div className="pt-12 text-center">
+        <div className="pt-12 text-center lg:pt-8">
           <Link href="/contact" className="btn-inverse">
             Send your model and references
           </Link>

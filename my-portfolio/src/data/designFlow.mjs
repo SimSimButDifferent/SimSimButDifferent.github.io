@@ -6,7 +6,7 @@ export const stages = [
     number: "01",
     label: "Brief",
     title: "Sketch, sample or existing part",
-    body: "Work starts from whatever exists: hand sketches and reference photos, a physical sample, or a part whose drawings are lost. Physical parts are measured or scanned and rebuilt as parametric SolidWorks models.",
+    body: "Work starts from whatever exists: hand sketches and reference photos, a physical sample, or a part whose drawings are lost. Physical parts are measured by hand, or scanned where the shape needs it, and rebuilt as parametric SolidWorks models.",
     chips: ["Sketch", "Sample", "Scan data"],
     chipsLabel: "Starting points",
     href: "/services/reverse-engineering",
@@ -16,7 +16,7 @@ export const stages = [
     card: {
       title: "Reverse Engineering",
       description:
-        "Measured or scanned parts rebuilt as parametric SolidWorks models — useful when drawings are lost or a legacy part needs reproducing.",
+        "Measured parts rebuilt as parametric SolidWorks models. Useful when drawings are lost or a legacy part needs reproducing.",
     },
   },
   {
@@ -55,7 +55,7 @@ export const stages = [
     number: "04",
     label: "Prototype",
     title: "3D printed prototype",
-    body: "STL files exported from the model are 3D printed as functional prototypes, so the design can be handled, tested and corrected before money goes into tooling.",
+    body: "STL files exported from the model are 3D printed as working prototypes by a printing partner, at cost, so the design can be handled, tested and corrected before money goes into tooling.",
     chips: ["STL"],
     href: "/services/solidworks-design",
     linkText: "Rapid prototyping",
@@ -64,14 +64,14 @@ export const stages = [
     card: {
       title: "Rapid Prototyping",
       description:
-        "Functional prototypes to test and validate your design, 3D printed from STL files produced directly from your CAD model.",
+        "Working prototypes to test your design, 3D printed by a printing partner from your CAD model. Prints are charged at cost.",
     },
   },
   {
     number: "05",
     label: "DFM review",
     title: "Design for manufacture review",
-    body: "The model is checked against the process that will make it: wall thickness, draft angles, undercuts and material use. Changes are made in the model and listed in a written report.",
+    body: "The model is checked against the process that will make it: wall thickness, draft angles, undercuts and material use. Changes are made in the model and noted on your project sheet, or in a written report if you book the review on its own.",
     chips: ["PDF report", "SLDPRT", "STEP"],
     href: "/services/dfm-consultancy",
     linkText: "DFM consultancy",
@@ -119,7 +119,7 @@ export const stages = [
     number: "08",
     label: "Production",
     title: "Files to the factory",
-    body: "Models are converted to the formats the supplier's software opens and sent with the drawing pack. Factory liaison is handled on your behalf, through dreaminreality's contacts in Asia or with the manufacturer you have chosen: technical questions, prototypes and samples.",
+    body: "Models are converted to the formats the supplier's software opens and sent with the drawing pack. Factory liaison is handled on your behalf, through Dream InReality's contacts in Asia or with the manufacturer you have chosen: technical questions, prototypes and samples.",
     chips: ["STEP", "IGES", "DXF"],
     href: "/services/cad-file-conversion",
     linkText: "CAD file conversion",

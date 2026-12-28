@@ -184,8 +184,22 @@ test("link text falls back to aria-label or image alt", () => {
 
 test("the gtag snippet still sends the default page_view", () => {
   const snippet = googleAnalyticsInlineScript();
-  assert.equal(snippet.includes(`gtag('config', '${GA_MEASUREMENT_ID}')`), true);
+  assert.equal(snippet.includes(`gtag('config', '${GA_MEASUREMENT_ID}', {`), true);
   assert.equal(snippet.includes("send_page_view"), false);
   assert.equal(gtagJsSrc(), `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`);
   assert.equal(GA_MEASUREMENT_ID, "G-FTY7N2QF09");
+});
+
+test("the gtag snippet keeps every advertising use off", () => {
+  const snippet = googleAnalyticsInlineScript();
+  for (const part of [
+    "ad_storage: 'denied'",
+    "ad_user_data: 'denied'",
+    "ad_personalization: 'denied'",
+    "allow_google_signals: false",
+  ]) {
+    assert.equal(snippet.includes(part), true);
+  }
+  // The consent defaults must come before the tag is configured.
+  assert.ok(snippet.indexOf("'consent'") < snippet.indexOf("'config'"));
 });

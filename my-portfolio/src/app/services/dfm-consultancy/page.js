@@ -18,27 +18,32 @@ const faqs = [
   {
     question: "What do I need to send for a DFM review?",
     answer:
-      "Your CAD files (native SolidWorks or STEP), any existing drawings, and a note of the intended manufacturing process, material and production volume. If some of that is undecided, say so — process selection can be part of the review.",
+      "Your CAD files (native SolidWorks or STEP), any existing drawings, and a note of the intended manufacturing process, material and production volume. If some of that is undecided, say so. Process selection can be part of the review.",
   },
   {
     question: "How long does a DFM review take?",
     answer:
-      "It depends on part count and complexity. A delivery date is agreed with the quote before any work starts.",
+      "It depends on part count and complexity. You get an estimate and a target date before any work starts, and you'll hear first if either is going to move.",
   },
   {
     question: "Who owns the files afterwards?",
     answer:
-      "You do. Everything delivered — the report, revised native SLDPRT/SLDASM files and drawings — is yours, with no licence conditions.",
+      "The report, revised native SLDPRT/SLDASM files and drawings are sent to you to use. Ownership is agreed with you in writing before work starts.",
   },
   {
     question: "Will you sign an NDA?",
     answer:
-      "NDAs are routinely signed — send yours with your enquiry, before sharing any files.",
+      "You'll be offered an NDA in the first reply to your enquiry. Rather not share the idea yet? Just say what you need.",
   },
   {
     question: "What if my parts were designed in other CAD software?",
     answer:
       "STEP or IGES exports work for review. Revised geometry is returned as SolidWorks files plus STEP, so your own CAD system can read the changes.",
+  },
+  {
+    question: "How is it charged?",
+    answer:
+      "By the day. You get an estimate for each section before it starts, and a warning at 75% if it's likely to go over. On your first day, you pay for half and get the full day.",
   },
 ];
 
@@ -54,10 +59,10 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-dream-inreality.jpg",
         width: 1200,
         height: 630,
-        alt: "Dream InReality impossible-cube logo, rendered",
+        alt: "Dream InReality: your product idea, turned into files a factory can quote from",
       },
     ],
   },
@@ -92,9 +97,7 @@ export default function DfmConsultancy() {
           </h1>
           <p className="max-w-[70ch]">
             A design for manufacture (DFM) review examines your CAD models
-            and drawings against the process that will make them — injection
-            moulding, CNC machining, sheet metal or 3D printing — and
-            returns a written report of the changes that will reduce tooling
+            and drawings against the process that will make them (injection moulding, CNC machining, sheet metal or 3D printing) and returns a written report of the changes that will reduce tooling
             cost, unit cost and scrap. It is for product businesses that
             have a design and want it checked before committing to tooling
             or a production order.
@@ -117,7 +120,10 @@ export default function DfmConsultancy() {
               </Link>
               .
             </li>
-            <li>You receive a quote and an agreed delivery date.</li>
+            <li>
+              You get an estimate and a target date for each section. If either
+              is going to move, you&apos;ll hear first.
+            </li>
             <li>
               The review runs against your chosen process and volume;
               questions are raised as they arise, not saved for the end.
@@ -133,9 +139,9 @@ export default function DfmConsultancy() {
           <h2 className="mb-4 text-title font-light">What is delivered</h2>
           <ul className="max-w-[70ch] list-disc space-y-3 pl-6 marker:text-accent-visual">
             <li>
-              A written DFM report (PDF) listing each issue found — wall
+              A written DFM report (PDF) listing each issue found (wall
               thickness, draft angles, undercuts, tolerance stack-ups,
-              fastener and assembly problems — with a recommended fix for
+              fastener and assembly problems), with a recommended fix for
               each.
             </li>
             <li>
@@ -184,24 +190,24 @@ export default function DfmConsultancy() {
         </div>
       </section>
 
-      <section className="snap-frame mx-auto flex max-w-4xl flex-col justify-center px-4 py-16 sm:px-6 lg:min-h-screen">
-        <div className="panel text-center">
-          <h2 className="mb-6 text-title font-light">
+      <section className="snap-frame mx-auto flex max-w-6xl flex-col justify-center px-4 py-16 sm:px-6 lg:min-h-screen lg:py-8">
+        <div className="panel">
+          <h2 className="mb-6 text-center text-title font-light lg:mb-4">
             Frequently asked questions
           </h2>
-          <div className="divide-y divide-line">
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-12">
             {faqs.map(({ question, answer }) => (
-              <div key={question} className="py-6 first:pt-0 last:pb-0">
+              <div key={question} className="border-t border-line py-5 first:border-t-0 first:pt-0 last:pb-0 lg:border-t-0 lg:py-3 lg:first:pt-3 lg:last:pb-3">
                 <h3 className="mb-2 pb-0 text-title-sm font-semibold">
                   {question}
                 </h3>
-                <p className="mx-auto max-w-[70ch] text-muted-inverse">{answer}</p>
+                <p className="max-w-[70ch] text-muted-inverse">{answer}</p>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="pt-12 text-center">
+        <div className="pt-12 text-center lg:pt-8">
           <Link href="/contact" className="btn-inverse">
             Send your brief
           </Link>

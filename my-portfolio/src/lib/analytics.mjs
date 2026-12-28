@@ -58,8 +58,9 @@ export const googleAnalyticsInlineScript = () => `window.dataLayer = window.data
 function gtag(){dataLayer.push(arguments);}
 window.gtag = gtag;
 if (!window.__driGaReady) {
+  gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
   gtag('js', new Date());
-  gtag('config', '${GA_MEASUREMENT_ID}');
+  gtag('config', '${GA_MEASUREMENT_ID}', { allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: 15552000, cookie_update: false });
   window.__driGaReady = true;
 }
 `;

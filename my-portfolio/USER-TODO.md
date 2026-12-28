@@ -2,16 +2,19 @@
 
 Tasks only you can do — assets, content and business confirmations. Claude adds items here as work surfaces them; tick or delete items as you complete them.
 
-## 1. Create a logo render for social sharing (OG image)
+## 1. Email address on your own domain
 
-Every page currently uses the 512×512 favicon as its link-preview image. Create a **1200×630 PNG** — e.g. a photorealistic render with the Dream InReality logo — and save it as `public/og-image.png`. Once it exists, ask Claude to swap it into every page's OpenGraph metadata.
+Set up hello@dreaminreality.co.uk (forwarding to Gmail is fine), then ask Claude to swap it into the site.
 
 ## 2. Confirm service page FAQ claims
 
 Confirm these match how you actually work, or tell Claude how to reword them:
 
-- `/services/dfm-consultancy`: (a) a quote and agreed delivery date come before any work starts, and (b) NDAs are routinely signed.
-- `/services/solidworks-design` and `/services/photorealistic-rendering`: clients own all delivered files with **no licence conditions** (renders usable "without restriction"). Check this matches your actual terms of business.
+- An NDA is offered in the first reply to every first enquiry.
+- Ownership is agreed in writing before each job starts. Once the contract is in use, ask Claude to update the ownership answers.
+- Parts are measured by hand; a UK scan is arranged only when needed. Prints come from a partner, at cost. (Confirmed 28 Dec 2026.)
+- Every converted file is opened and checked, and every SolidWorks job includes STEP. (Confirmed 28 Dec 2026.)
+- The privacy page matches what you do, above all "How long it is kept" and "Who else handles it".
 - `/services/solidworks-design`: the FAQ uses an illustrative "a 400 mm version of a 300 mm part is an edit, not a redraw" example — fine if you're happy with hypothetical dimensions.
 
 ## 3. Provide Thailand liaison service details
@@ -31,6 +34,10 @@ git config --global user.name "SimSimButDifferent"
 git config --global user.email "<your GitHub email>"
 ```
 
-## 6. Google Maps housekeeping (optional)
+## 6. Google Maps key
 
-From the old maps migration notes: create a production Map ID (the contact map uses `DEMO_MAP_ID`) and check the API key has domain restrictions in Google Cloud Console.
+The contact page no longer uses a map. Delete the API key in Google Cloud Console and the `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` secret in GitHub.
+
+## 7. Maybe later: simpler statistics
+
+Switch from Google Analytics to a cookie-free tool (Cloudflare Web Analytics is free; Plausible is paid and can count contact clicks).

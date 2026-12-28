@@ -17,7 +17,7 @@
 //  10.6  the three take their metal finish, front to back
 //
 // Finish (DESIGN_SYSTEM.md §0): raw cast iron while being modelled, then
-// heads black powder coat, collars bright, handle dark steel, all shaded
+// heads mid-grey steel, collars bright, handle dark steel, all shaded
 // with edges.
 
 import {
@@ -199,7 +199,7 @@ export function create({ THREE, tokens, fontFamily }) {
       collar: metal(THREE, METAL.iron, { transparent: true, ...offset }),
       handle: metal(THREE, METAL.iron, { transparent: true, ...offset }),
     };
-    const grades = { head: METAL.coated, collar: METAL.bright, handle: METAL.dark };
+    const grades = { head: METAL.steel, collar: METAL.bright, handle: METAL.dark };
     const ink = edgeInk(THREE, { transparent: true });
     const knurlInk = edgeInk(THREE, { transparent: true });
 
@@ -476,7 +476,7 @@ export function create({ THREE, tokens, fontFamily }) {
       showcaseElevation: 30 * RAD,
       showcaseDistance: 370,
       spinPeriod: 24,
-      // The landing still (solidworks-design-01) is posed at this angle; the
+      // The landing still (solidworks-design-steel-01) is posed at this angle; the
       // turn starts here so the still hands over to the canvas without a jump.
       showcaseSpin: 0.6,
     },
