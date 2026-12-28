@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import CookieSettingsButton from "./CookieSettingsButton";
 import { services } from "../data/services";
 
 const linkClass =
@@ -37,6 +38,14 @@ const Footer = () => {
               <Link className={linkClass} href="/contact">
                 Contact
               </Link>
+            </li>
+            <li>
+              <Link className={linkClass} href="/privacy">
+                Privacy
+              </Link>
+            </li>
+            <li>
+              <CookieSettingsButton className={linkClass} />
             </li>
           </ul>
         </div>
@@ -86,7 +95,7 @@ const Footer = () => {
           </p>
         </div>
         <div>
-          <h2 className={headingClass}>Location</h2>
+          <h2 className={headingClass}>UK business address</h2>
           <p>Swan Lane</p>
           <p>Sellindge, Ashford</p>
           <p>Kent, United Kingdom</p>

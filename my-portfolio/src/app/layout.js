@@ -3,6 +3,7 @@ import { Poppins } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Analytics from "@/components/Analytics";
+import CookieConsent from "@/components/CookieConsent";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -15,12 +16,12 @@ export const metadata = {
   metadataBase: new URL("https://dreaminreality.co.uk"),
   icons: {
     icon: [
-      { url: "/favicon.ico" },
-      { url: "/favicon-square.svg", type: "image/svg+xml" },
-      { url: "/favicon-192.png", type: "image/png", sizes: "192x192" },
-      { url: "/favicon-512.png", type: "image/png", sizes: "512x512" },
+      { url: "/favicon.ico?v=2" },
+      { url: "/favicon-square.svg?v=2", type: "image/svg+xml" },
+      { url: "/favicon-192.png?v=2", type: "image/png", sizes: "192x192" },
+      { url: "/favicon-512.png?v=2", type: "image/png", sizes: "512x512" },
     ],
-    apple: [{ url: "/favicon-192.png", sizes: "192x192" }],
+    apple: [{ url: "/favicon-192.png?v=2", sizes: "192x192" }],
   },
   // Pages without their own twitter block still get the large preview card.
   twitter: { card: "summary_large_image" },
@@ -36,6 +37,7 @@ export default function RootLayout({ children }) {
         <Navbar />
         {children}
         <Footer />
+        <CookieConsent />
         <Analytics />
       </body>
     </html>
