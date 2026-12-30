@@ -3,6 +3,7 @@ title: What to send a factory before you ask for a quote
 description: Never asked a factory for a price before? What to put in the pack: 3D files, drawings, materials, quantities and checks, with a checklist you can copy.
 summary: What a factory needs before it can give you a price you can trust, and what goes wrong when each piece is missing. Checklist included.
 date: 2026-12-28
+updated: 2026-12-30
 category: Working with factories
 ---
 
@@ -38,6 +39,8 @@ Send a STEP file. It's a 3D format that almost any CAD system can open and measu
 
 Don't rely on an STL, the format used for 3D printing. It turns the shape into a mesh of small triangles, so exact sizes are lost. A rendered image is worse: it shows what the part looks like, not what it measures.
 
+![The same round part saved two ways. The STL version is made of flat triangles, so its edges only roughly follow the true circle. The STEP version keeps true circles, so the hole and outside diameter can be measured exactly.](/images/insights/what-to-send-a-factory-before-you-ask-for-a-quote/step-vs-stl.svg "An STL turns curves into flat triangles. A STEP file keeps the true shape.")
+
 > **If you skip it:** the factory rebuilds your part from a picture, and small errors creep in before anyone has quoted.
 
 ### 2. A drawing for every part
@@ -47,6 +50,8 @@ The 3D file gives the shape. The drawing, sent as a PDF, says what matters: the 
 > **If you skip it:** the factory uses its own standard tolerances, which may be too loose where it counts.
 
 Even a detailed drawing can be read two ways. A steel supplier pointed out that mine gave the depth of a drilled hole, but not how deep the thread went. The hole was right, the thread was too short, and the bolt stood proud. They had a point. I changed the drawing to show both.
+
+![Two cross-sections of a bolt in a threaded hole. With only the hole depth on the drawing, the thread stops short and the bolt head sticks up above the surface. With both depths given, the bolt head sits flat.](/images/insights/what-to-send-a-factory-before-you-ask-for-a-quote/thread-depth.svg "Give the hole depth and the thread depth, or someone has to guess one of them.")
 
 ### 3. Material and finish
 
@@ -93,6 +98,8 @@ Say when you need samples and production parts, where they're going, and how the
 ### 9. Which version counts
 
 Put the revision and date on everything, and check that the drawing and the 3D file match. If you send an update, say that it replaces the last one.
+
+![Two pairs of files for the same bracket. In the first, the 3D file is revision A with one hole and the drawing is revision B with two. In the second, both are revision B with two holes.](/images/insights/what-to-send-a-factory-before-you-ask-for-a-quote/matching-revisions.svg "If the revisions don't match, the factory has to guess which one you want.")
 
 I learned this by getting it wrong. I re-sent one supplier the files for every part, and they wrote back confused, asking if this was the final version. I had to tell them which set to quote from and which to delete.
 
