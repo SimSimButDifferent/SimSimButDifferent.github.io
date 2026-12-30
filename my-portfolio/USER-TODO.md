@@ -41,3 +41,7 @@ The contact page no longer uses a map. Delete the API key in Google Cloud Consol
 ## 7. Maybe later: simpler statistics
 
 Switch from Google Analytics to a cookie-free tool (Cloudflare Web Analytics is free; Plausible is paid and can count contact clicks).
+
+## 8. Delete old branches (parked 30 Dec 2026)
+
+Ask Claude to delete the 17 old `claude/dark-*`, scene-model and `cursor/*` branches. All are fully merged into `siteupdate2026`, so no work is lost.
