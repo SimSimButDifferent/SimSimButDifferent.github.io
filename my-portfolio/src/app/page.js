@@ -121,8 +121,10 @@ export default function Home() {
       <SnapScroll />
 
       {/* 01 · Hero: grid, glow, light sweep and dimensions around the cube.
-          The render itself stays still (turning it breaks the illusion). */}
-      <section className="relative min-h-screen overflow-hidden bg-navy">
+          The render itself stays still (turning it breaks the illusion).
+          Below md, on screens at least 600px tall, it tucks 40px under the
+          two-line navbar, so the taller bar does not push the page down. */}
+      <section className="relative min-h-screen overflow-hidden bg-navy [@media(max-width:767.98px)_and_(min-height:600px)]:-mt-10">
         <HeroCube />
 
         <div className="relative z-10 flex min-h-screen flex-col items-center justify-center px-5 pb-[30vh] text-center sm:items-start sm:px-10 sm:pb-0 sm:text-left lg:px-16">

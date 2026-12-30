@@ -11,25 +11,25 @@ const Navbar = () => {
   return (
     <nav
       aria-label="Main"
-      className="relative z-50 border-b border-line bg-navy font-light"
+      className="relative z-50 flex items-center justify-center gap-3 border-b border-line bg-navy px-2 py-3 font-light sm:gap-8 md:justify-end md:px-10"
     >
-      <ul className="flex items-center justify-center gap-1 px-2 py-3 sm:gap-2 md:justify-end md:px-10">
-        <li className="pr-2 sm:pr-6">
-          <Link
-            href="/"
-            aria-label="Dream InReality home"
-            className="focus-ring flex h-11 w-11 items-center justify-center rounded-lg text-ink-inverse"
-          >
-            <LogoMark className="h-10 w-auto" />
-          </Link>
-        </li>
-        <li>
+      <Link
+        href="/"
+        aria-label="Dream InReality home"
+        className="focus-ring flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-inverse"
+      >
+        <LogoMark className="h-10 w-auto" />
+      </Link>
+      {/* Below md: Home, Services, About, then Insights and Contact centred on a
+          second line, with the logo level with the middle of the two. */}
+      <ul className="grid grid-cols-6 items-center text-center md:flex md:gap-2">
+        <li className="col-span-2">
           <Link className="nav-link" href="/">
             Home
           </Link>
         </li>
         <li
-          className="relative"
+          className="relative col-span-2"
           onMouseEnter={() => setServicesOpen(true)}
           onMouseLeave={() => setServicesOpen(false)}
           onKeyDown={(event) => {
@@ -48,7 +48,7 @@ const Navbar = () => {
           {servicesOpen && (
             <ul
               id="services-menu"
-              className="absolute left-1/2 top-full z-50 min-w-max -translate-x-1/2 rounded-lg border border-line bg-surface py-2 md:left-0 md:translate-x-0"
+              className="absolute left-1/2 top-full z-50 min-w-max -translate-x-1/2 rounded-lg border border-line bg-surface py-2 text-left md:left-0 md:translate-x-0"
             >
               {services.map(({ slug, title }) => (
                 <li key={slug}>
@@ -64,18 +64,17 @@ const Navbar = () => {
             </ul>
           )}
         </li>
-        <li>
+        <li className="col-span-2">
           <Link className="nav-link" href="/about">
             About
           </Link>
         </li>
-        {/* Below sm the bar has no room for a fifth link; Insights is in the footer there. */}
-        <li className="hidden sm:list-item">
+        <li className="col-span-2 col-start-2 md:col-start-auto">
           <Link className="nav-link" href="/insights">
             Insights
           </Link>
         </li>
-        <li>
+        <li className="col-span-2">
           <Link className="nav-link" href="/contact">
             Contact
           </Link>
