@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import CopyButton from "./CopyButton";
 
@@ -103,6 +104,24 @@ function Block({ block }) {
           </pre>
           <CopyButton text={block.value} />
         </div>
+      );
+    case "image":
+      return (
+        <figure className="my-8">
+          <Image
+            src={block.src}
+            alt={block.alt}
+            width={block.width}
+            height={block.height}
+            sizes="(min-width: 768px) 70ch, 100vw"
+            className="h-auto w-full rounded-lg border border-line"
+          />
+          {block.caption && (
+            <figcaption className="mt-3 text-sm text-muted-inverse">
+              {block.caption}
+            </figcaption>
+          )}
+        </figure>
       );
     case "rule":
       return <hr className="my-12 border-line" />;

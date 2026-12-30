@@ -1,6 +1,7 @@
 // Minimal Markdown parser for the Insights articles.
 // Covers what the articles use: front matter, headings, paragraphs,
-// bullet / numbered lists, blockquotes, fenced code, rules, and inline
+// bullet / numbered lists, blockquotes, fenced code, rules, images on a line
+// of their own (![alt text](/images/... "Optional caption")), and inline
 // bold, italic, code and links. Output is a plain tree that
 // src/components/Markdown.js turns into styled JSX, so no HTML strings
 // are ever injected into the page.
@@ -62,6 +63,8 @@ export function inlineText(text) {
       .join("");
   return walk(parseInline(text));
 }
+
+const IMAGE = /^!\[([^\]]*)\]\((\S+?)(?:\s+"(.*)")?\)$/;
 
 const LIST_ITEM = /^(\s*)([-*]|\d+\.)\s+(.*)$/;
 
@@ -145,6 +148,15 @@ export function parseMarkdown(markdown) {
       continue;
     }
 
+    const image = trimmed.match(IMAGE);
+    if (image) {
+      flushAll();
+      const [, alt, src, caption] = image;
+      if (!alt.trim()) throw new Error(`Image needs alt text: ${src}`);
+      blocks.push({ type: "image", src, alt, caption: caption ?? null });
+      continue;
+    }
+
     if (trimmed.startsWith(">")) {
       flushParagraph();
       flushList();
@@ -182,6 +194,7 @@ export function parseMarkdown(markdown) {
 export function readingMinutes(markdown) {
   const words = markdown
     .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/^\s*!\[.*\)\s*$/gm, "")
     .split(/\s+/)
     .filter(Boolean).length;
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE));

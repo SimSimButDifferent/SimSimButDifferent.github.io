@@ -83,3 +83,37 @@ test("reading time rounds to whole minutes, minimum one", () => {
   assert.equal(readingMinutes("word ".repeat(10)), 1);
   assert.equal(readingMinutes("word ".repeat(1100)), 5);
 });
+
+test("an image on its own line keeps its alt text and caption", () => {
+  const blocks = parseMarkdown(
+    [
+      "- one",
+      "",
+      '![A box, "stuck" (in a mould)](/images/a.svg "Straight walls drag.")',
+      "",
+      "- two",
+      "",
+      "![No caption](/images/b.png)",
+    ].join("\n")
+  );
+  assert.deepEqual(
+    blocks.map((block) => block.type),
+    ["list", "image", "list", "image"]
+  );
+  assert.deepEqual(blocks[1], {
+    type: "image",
+    src: "/images/a.svg",
+    alt: 'A box, "stuck" (in a mould)',
+    caption: "Straight walls drag.",
+  });
+  assert.equal(blocks[3].caption, null);
+});
+
+test("an image without alt text is an error", () => {
+  assert.throws(() => parseMarkdown("![](/images/a.svg)"), /alt text/);
+});
+
+test("images do not count towards reading time", () => {
+  const alt = "word ".repeat(1100).trim();
+  assert.equal(readingMinutes(`Text\n\n![${alt}](/a.svg)`), 1);
+});
