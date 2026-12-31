@@ -1,3 +1,5 @@
+import { SITE_URL } from "@/lib/siteUrl.mjs";
+
 export const dynamic = "force-static";
 
 export default function robots() {
@@ -6,6 +8,6 @@ export default function robots() {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://dreaminreality.co.uk/sitemap.xml",
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

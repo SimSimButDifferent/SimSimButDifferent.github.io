@@ -3,6 +3,8 @@
 // gtag config so the default page_view (including app-router history
 // changes) is unchanged.
 
+import { SITE_URL } from "./siteUrl.mjs";
+
 export const GA_MEASUREMENT_ID = "G-FTY7N2QF09";
 
 const SITE_HOSTS = new Set([
@@ -138,7 +140,7 @@ export const classifyLinkClick = ({
 
   let url;
   try {
-    url = new URL(trimmed, "https://dreaminreality.co.uk");
+    url = new URL(trimmed, SITE_URL);
   } catch {
     return null;
   }
