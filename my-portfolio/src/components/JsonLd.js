@@ -1,8 +1,8 @@
+import { SITE_URL } from "@/lib/siteUrl.mjs";
+
 // Shared JSON-LD structured data component.
 // Server-component safe: no hooks, no browser APIs, works in both
 // the Pages Router and App Router.
-
-const SITE_URL = "https://dreaminreality.co.uk";
 
 const BUSINESS = {
   "@type": "ProfessionalService",

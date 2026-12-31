@@ -4,6 +4,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Analytics from "@/components/Analytics";
 import CookieConsent from "@/components/CookieConsent";
+import { SITE_URL } from "@/lib/siteUrl.mjs";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -13,7 +14,7 @@ const poppins = Poppins({
 });
 
 export const metadata = {
-  metadataBase: new URL("https://dreaminreality.co.uk"),
+  metadataBase: new URL(SITE_URL),
   icons: {
     icon: [
       { url: "/favicon.ico?v=2" },
