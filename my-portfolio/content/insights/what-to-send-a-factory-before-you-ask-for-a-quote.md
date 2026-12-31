@@ -85,7 +85,7 @@ If your product has more than one part, send a list of every part, how many go i
 
 Point out the few features that make or break the part, and ask how the factory will measure them. For a first production run, ask for a first article inspection report: one finished part, measured against every dimension on the drawing.
 
-Checks can still slip. I once had a sample steel bar arrive up to 2 mm too long. The technician had measured it with a tape.
+Even then, measuring can go wrong, and sometimes the mistake is yours. I ordered a sample steel bar at 604 mm, +0 -2. I checked it with a tape measure, got 606 and raised it with the supplier. They measured it again with a proper instrument and it was within tolerance. I was wrong, but I wasn't going to have it shipped to the UK without knowing it was good. Agree how a part will be measured before it's made.
 
 > **If you skip it:** nobody agrees what "good" means until the samples are on the table.
 
